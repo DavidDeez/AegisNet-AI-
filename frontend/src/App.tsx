@@ -659,26 +659,18 @@ export const App: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                {/* Command Palette Trigger + Tiny Workflow Number Sequence Underneath */}
-                <div className="flex flex-col items-center">
-                  <MagneticButton
-                    onClick={() => setCmdOpen(true)}
-                    className="px-2.5 py-1 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] inline-flex items-center gap-2 transition"
-                    title="Open Command Palette (Ctrl+K)"
-                  >
-                    <Search className="w-3 h-3 text-[#79c0ff]" />
-                    <span className="hidden lg:inline">Search / Command</span>
-                    <kbd className="px-1 py-0.2 text-[9px] rounded-[3px] bg-[#0d1117] text-[#8b949e] border border-[#30363d]">
-                      Ctrl+K
-                    </kbd>
-                  </MagneticButton>
-                  <span
-                    className="text-[9px] font-mono font-extrabold text-[#f0f6fc] leading-none mt-0.5 tracking-tight whitespace-nowrap"
-                    title="Recommended Usage Sequence: [6] Detection → [1] Overview → [3] Event Explorer → [7] SHAP → [2] Threat Intel → [4] Monitoring → [5] Settings → [8] Model Lab"
-                  >
-                    6 → 1 → 3 → 7 → 2 → 4 → 5 → 8
-                  </span>
-                </div>
+                {/* Command Palette Trigger */}
+                <MagneticButton
+                  onClick={() => setCmdOpen(true)}
+                  className="px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] inline-flex items-center gap-2 transition"
+                  title="Open Command Palette (Ctrl+K)"
+                >
+                  <Search className="w-3 h-3 text-[#79c0ff]" />
+                  <span className="hidden lg:inline">Search / Command</span>
+                  <kbd className="px-1 py-0.2 text-[9px] rounded-[3px] bg-[#0d1117] text-[#8b949e] border border-[#30363d]">
+                    Ctrl+K
+                  </kbd>
+                </MagneticButton>
 
                 {/* Live Benchmark Replay Stream Toggle */}
                 <MagneticButton
@@ -843,27 +835,22 @@ export const App: React.FC = () => {
             className="glass-modal w-full max-w-2xl rounded-[4px] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-3.5 pt-3 pb-2 border-b border-white/10 space-y-1">
-              <div className="flex items-center gap-3">
-                <Search className="w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  autoFocus
-                  placeholder="Query event_uid, src_ip, dst_ip, signature, or execute command..."
-                  value={cmdQuery}
-                  onChange={(e) => setCmdQuery(e.target.value)}
-                  className="w-full bg-transparent text-xs font-mono text-white focus:outline-none"
-                />
-                <button
-                  onClick={() => setCmdOpen(false)}
-                  className="text-[10px] font-mono text-slate-400 hover:text-white px-1.5 py-0.5 rounded-[2px] border border-white/10"
-                >
-                  ESC
-                </button>
-              </div>
-              <div className="pl-7 text-[9.5px] font-mono font-extrabold text-[#f0f6fc]">
-                SEQUENCE: 6 → 1 → 3 → 7 → 2 → 4 → 5 → 8
-              </div>
+            <div className="p-3.5 border-b border-white/10 flex items-center gap-3">
+              <Search className="w-4 h-4 text-slate-400" />
+              <input
+                type="text"
+                autoFocus
+                placeholder="Query event_uid, src_ip, dst_ip, signature, or execute command..."
+                value={cmdQuery}
+                onChange={(e) => setCmdQuery(e.target.value)}
+                className="w-full bg-transparent text-xs font-mono text-white focus:outline-none"
+              />
+              <button
+                onClick={() => setCmdOpen(false)}
+                className="text-[10px] font-mono text-slate-400 hover:text-white px-1.5 py-0.5 rounded-[2px] border border-white/10"
+              >
+                ESC
+              </button>
             </div>
 
             <div className="p-3.5 max-h-96 overflow-y-auto space-y-4">
