@@ -284,6 +284,18 @@
   mask-image: linear-gradient(to bottom, transparent 0%, black 45%);
 }
 
+@media (max-width: 768px) {
+  .terminal-bg-container {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    height: 16vh;
+    font-size: 0.62rem;
+    padding: 8px;
+    opacity: 0.16;
+  }
+}
+
 /* GradeGuide Holographic Animated Gradient Text */
 @keyframes holographic {
   0% {

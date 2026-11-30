@@ -124,6 +124,8 @@ export const App: React.FC = () => {
     }
   });
 
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY_TAB, activeTab);
@@ -154,12 +156,21 @@ export const App: React.FC = () => {
 
   const navigateTo = useCallback(
     (nextTab: string, _nextPortal?: 'detection' | 'operations') => {
+      setMobileMenuOpen(false);
       if (!VALID_TABS.has(nextTab) || nextTab === activeTab) return;
       setNavHistory((prev) => [...prev.slice(-24), activeTab]);
       setActiveTabState(nextTab);
     },
     [activeTab]
   );
+
+  const toggleSidebar = useCallback(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setMobileMenuOpen((prev) => !prev);
+    } else {
+      setSidebarCollapsed((prev) => !prev);
+    }
+  }, []);
 
   const handleBack = useCallback(() => {
     if (navHistory.length > 0) {
@@ -366,11 +377,21 @@ export const App: React.FC = () => {
       ) : (
         /* Main Locked Operational Console Area (Sidebar + Right Viewport) */
         <div className="flex-1 flex min-h-0 overflow-hidden relative z-10">
-          {/* Collapsible & Locked Left SOC Sidebar (No duplicate close buttons inside sidebar) */}
+          {/* Mobile Drawer Backdrop Overlay (< 768px) */}
+          {mobileMenuOpen && (
+            <div
+              className="fixed inset-0 bg-black/75 z-30 md:hidden"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+          )}
+
+          {/* Collapsible & Mobile-Responsive Left SOC Sidebar */}
           <aside
-            className={`${
-              sidebarCollapsed ? 'w-[68px]' : 'w-60'
-            } h-full bg-[#0d1117] border-r border-white/[0.08] flex flex-col justify-between shrink-0 z-20 transition-all duration-300 ease-out select-none overflow-hidden`}
+            className={`fixed inset-y-0 left-0 z-40 w-60 transform transition-all duration-300 ease-out md:static md:translate-x-0 ${
+              mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+            } ${
+              sidebarCollapsed ? 'md:w-[68px]' : 'md:w-60'
+            } h-full bg-[#0d1117] border-r border-white/[0.08] flex flex-col justify-start shrink-0 select-none overflow-hidden`}
           >
             <div className="flex flex-col min-h-0">
               {/* Custom Vector AegisNet Crest (Clicks to Home Page) */}
@@ -587,59 +608,16 @@ export const App: React.FC = () => {
                 </div>
               </nav>
             </div>
-
-            {/* Bottom Sidebar Status Indicator (No duplicate collapse button) */}
-            {sidebarCollapsed ? (
-              <div className="p-3 border-t border-white/[0.08] flex flex-col items-center">
-                <span
-                  title={
-                    overview?.system_health?.ml_engine_ready
-                      ? 'Engine Ready'
-                      : 'Syncing'
-                  }
-                  className={`w-2.5 h-2.5 rounded-full ${
-                    overview?.system_health?.ml_engine_ready
-                      ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]'
-                      : 'bg-amber-400'
-                  }`}
-                />
-              </div>
-            ) : (
-              <div className="p-3 m-2.5 rounded-[3px] bg-[#090c10] border border-white/[0.07] space-y-1.5 text-[10px] font-mono shrink-0">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">PIPELINE</span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 ${
-                      overview?.system_health?.ml_engine_ready
-                        ? 'text-emerald-400'
-                        : 'text-amber-400'
-                    }`}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                    {overview?.system_health?.ml_engine_ready ? 'READY' : 'SYNC'}
-                  </span>
-                </div>
-                <div className="text-slate-400 truncate">
-                  ID: {overview?.system_health?.active_model_version || '—'}
-                </div>
-                <div className="text-slate-500 flex items-center justify-between">
-                  <span>INGEST:</span>
-                  <span className="text-slate-300">
-                    {liveReplayActive ? 'REPLAY_STREAM' : 'BATCH_VERIFIED'}
-                  </span>
-                </div>
-              </div>
-            )}
           </aside>
 
           {/* Right Column: Fixed Top Bar + Independently Scrollable Main Viewport */}
           <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
             {/* Locked Top Console Bar (Single Sidebar Button + Always-Visible Back Button + Single-Line Pipeline Text) */}
-            <header className="h-14 bg-[#0d1117] border-b border-white/[0.08] px-4 flex items-center justify-between gap-3 shrink-0 z-20">
-              <div className="flex items-center gap-2 min-w-0 flex-1 font-mono">
-                {/* 1 Single Sidebar Toggle Button */}
+            <header className="h-14 bg-[#0d1117] border-b border-white/[0.08] px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-20">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 font-mono">
+                {/* 1 Single Sidebar Toggle Button (Opens Drawer on Mobile, Toggles Width on Desktop) */}
                 <button
-                  onClick={() => setSidebarCollapsed((prev) => !prev)}
+                  onClick={toggleSidebar}
                   className="p-1.5 rounded-[4px] bg-[#090c10] border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition shrink-0"
                   title={
                     sidebarCollapsed
@@ -647,7 +625,7 @@ export const App: React.FC = () => {
                       : 'Collapse Sidebar ([ or Ctrl+B)'
                   }
                 >
-                  {sidebarCollapsed ? (
+                  {sidebarCollapsed && !mobileMenuOpen ? (
                     <PanelLeftOpen className="w-3.5 h-3.5 text-sky-400" />
                   ) : (
                     <PanelLeftClose className="w-3.5 h-3.5 text-slate-400" />
@@ -762,7 +740,7 @@ export const App: React.FC = () => {
             )}
 
             {/* Independently Scrollable Workspace Content */}
-            <main className="p-5 flex-1 overflow-y-auto min-h-0">
+            <main className="p-3 sm:p-5 flex-1 overflow-y-auto min-h-0">
               {backendError && (
                 <div className="mb-4 bg-red-950/50 border border-red-500/40 rounded-[3px] p-3 text-xs font-mono text-red-200">
                   [ERR_BACKEND_UNREACHABLE] {backendError}
@@ -850,11 +828,15 @@ export const App: React.FC = () => {
             {overview?.system_health?.max_drift_psi?.toFixed(4) || '0.0000'}
           </span>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
           <span className="hidden sm:inline text-slate-500">
-            KEYS: [0] HOME // [1-8] NAV // [ [ ] SIDEBAR // [CTRL+K] CMD
+            KEYS: [0] HOME //{' '}
+            <strong className="font-extrabold text-[#f0f6fc]">
+              6 → 1 → 3 → 7 → 2 → 4 → 5 → 8
+            </strong>{' '}
+            // [ [ ] SIDEBAR // [CTRL+K] CMD
           </span>
-          <span className="text-slate-300">{utcClock}</span>
+          <span className="text-slate-300 whitespace-nowrap">{utcClock}</span>
         </div>
       </footer>
 
