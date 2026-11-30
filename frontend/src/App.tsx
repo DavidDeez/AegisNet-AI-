@@ -809,13 +809,6 @@ export const App: React.FC = () => {
       {/* Locked Bottom Terminal Status Bar */}
       <footer className="h-7 bg-[#090c10] border-t border-white/[0.08] px-4 flex items-center justify-between text-[10px] font-mono text-slate-400 select-none shrink-0 z-20">
         <div className="flex items-center gap-4">
-          <span className="flex items-center gap-1.5 text-emerald-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            ENGINE_ONLINE
-          </span>
-          <span className="hidden sm:inline">
-            MODEL: {overview?.system_health?.active_model_version || '—'}
-          </span>
           <span className="hidden md:inline">
             XAI: TreeSHAP (Additive Path Decomposition)
           </span>
