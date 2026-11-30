@@ -695,7 +695,7 @@ export const App: React.FC = () => {
                     </kbd>
                   </MagneticButton>
                   <span
-                    className="text-[8.5px] font-mono text-[#8b949e]/85 leading-none mt-0.5 tracking-tight whitespace-nowrap"
+                    className="text-[9px] font-mono font-extrabold text-[#f0f6fc] leading-none mt-0.5 tracking-tight whitespace-nowrap"
                     title="Recommended Usage Sequence: [6] Detection → [1] Overview → [3] Event Explorer → [7] SHAP → [2] Threat Intel → [4] Monitoring → [5] Settings → [8] Model Lab"
                   >
                     6 → 1 → 3 → 7 → 2 → 4 → 5 → 8
@@ -886,7 +886,7 @@ export const App: React.FC = () => {
                   ESC
                 </button>
               </div>
-              <div className="pl-7 text-[9px] font-mono text-[#8b949e]">
+              <div className="pl-7 text-[9.5px] font-mono font-extrabold text-[#f0f6fc]">
                 SEQUENCE: 6 → 1 → 3 → 7 → 2 → 4 → 5 → 8
               </div>
             </div>
