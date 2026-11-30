@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ArrowLeft,
+  BookOpen,
   X,
 } from 'lucide-react';
 import { aegisApi } from './api/client';
@@ -29,6 +30,7 @@ import { ExplainabilityScreen } from './screens/ExplainabilityScreen';
 import { ModelLabScreen } from './screens/ModelLabScreen';
 import { MonitoringScreen } from './screens/MonitoringScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { HowToUseScreen } from './screens/HowToUseScreen';
 import { TriageBadge } from './components/Badge';
 import {
   AegisLogo,
@@ -43,21 +45,26 @@ import {
 const OPERATIONAL_NAV_ITEMS = [
   { id: 'overview', key: '1', label: 'Overview', icon: LayoutDashboard },
   { id: 'threat-intel', key: '2', label: 'Threat Intelligence', icon: Crosshair },
-  { id: 'events', key: '4', label: 'Event Explorer', icon: ListFilter },
-  { id: 'monitoring', key: '7', label: 'System Monitoring', icon: Activity },
-  { id: 'settings', key: '8', label: 'Settings', icon: Settings },
+  { id: 'events', key: '3', label: 'Event Explorer', icon: ListFilter },
+  { id: 'monitoring', key: '4', label: 'System Monitoring', icon: Activity },
+  { id: 'settings', key: '5', label: 'Settings', icon: Settings },
 ];
 
 const DETECTION_NAV_ITEMS = [
-  { id: 'detection', key: '3', label: 'Detection Center', icon: Radar },
-  { id: 'explainability', key: '5', label: 'SHAP Attribution', icon: GitBranch },
-  { id: 'model-lab', key: '6', label: 'Model Lab', icon: FlaskConical },
+  { id: 'detection', key: '6', label: 'Detection Center', icon: Radar },
+  { id: 'explainability', key: '7', label: 'SHAP Attribution', icon: GitBranch },
+  { id: 'model-lab', key: '8', label: 'Model Lab', icon: FlaskConical },
+];
+
+const GUIDE_NAV_ITEMS = [
+  { id: 'how-to-use', key: '9', label: 'How to Use', icon: BookOpen },
 ];
 
 const NAV_ITEMS = [
   { id: 'home', key: '0', label: 'Home Page', icon: Home },
   ...OPERATIONAL_NAV_ITEMS,
   ...DETECTION_NAV_ITEMS,
+  ...GUIDE_NAV_ITEMS,
 ];
 
 const VALID_TABS = new Set(NAV_ITEMS.map((item) => item.id));
@@ -527,6 +534,57 @@ export const App: React.FC = () => {
                     );
                   })}
                 </div>
+
+                {/* Section 3: HOW TO USE */}
+                <div className="space-y-1">
+                  {!sidebarCollapsed ? (
+                    <div className="px-2.5 pt-2 pb-0.5 text-[10px] font-mono font-semibold text-[#d2a8ff] tracking-wider flex items-center justify-between border-t border-white/[0.06]">
+                      <span>HOW TO USE</span>
+                      <span className="text-slate-600">GUIDE</span>
+                    </div>
+                  ) : (
+                    <div className="border-t border-white/[0.08] my-1" />
+                  )}
+
+                  {GUIDE_NAV_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => navigateTo(item.id)}
+                        title={`${item.label} [${item.key}]`}
+                        className={`w-full relative flex items-center ${
+                          sidebarCollapsed
+                            ? 'justify-center py-2.5 px-0'
+                            : 'justify-between px-3 py-2'
+                        } rounded-[3px] text-xs font-mono transition-all ${
+                          isActive
+                            ? 'bg-white/[0.1] text-white border-l-2 border-l-[#d2a8ff] font-medium shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]'
+                            : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              isActive ? 'text-[#d2a8ff]' : 'text-slate-400'
+                            }`}
+                          />
+                          {!sidebarCollapsed && (
+                            <span className="truncate">{item.label}</span>
+                          )}
+                        </span>
+
+                        {!sidebarCollapsed && (
+                          <span className="text-[10px] text-slate-600">
+                            [{item.key}]
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </nav>
             </div>
 
@@ -752,6 +810,10 @@ export const App: React.FC = () => {
 
               {activeTab === 'settings' && (
                 <SettingsScreen onSettingsChanged={refreshCoreData} />
+              )}
+
+              {activeTab === 'how-to-use' && (
+                <HowToUseScreen onNavigate={navigateTo} />
               )}
             </main>
           </div>

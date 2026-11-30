@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ShieldCheck,
   Radar,
@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   KeyRound,
   UserCheck,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   AegisLogo,
@@ -38,8 +39,11 @@ interface HomeScreenProps {
 const FingerprintFlaticon: React.FC<{
   scanning: boolean;
   verified: boolean;
-}> = ({ scanning, verified }) => {
-  const strokeColor = verified
+  alertShake: boolean;
+}> = ({ scanning, verified, alertShake }) => {
+  const strokeColor = alertShake
+    ? '#f85149'
+    : verified
     ? '#56d364'
     : scanning
     ? '#79c0ff'
@@ -50,7 +54,9 @@ const FingerprintFlaticon: React.FC<{
       {/* Outer Pulse Ring */}
       <div
         className={`absolute inset-0 rounded-2xl border transition-all duration-300 ${
-          verified
+          alertShake
+            ? 'border-[#f85149] bg-[#f85149]/15 shadow-[0_0_24px_rgba(248,81,73,0.45)]'
+            : verified
             ? 'border-[#56d364] bg-[#2ea043]/15 shadow-[0_0_24px_rgba(86,211,100,0.35)]'
             : scanning
             ? 'border-[#79c0ff] bg-[#388bfd]/15 shadow-[0_0_24px_rgba(121,192,255,0.35)] animate-pulse'
@@ -100,13 +106,19 @@ const FingerprintFlaticon: React.FC<{
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigate,
-  lastConsoleTab,
   overview,
 }) => {
-  const [operatorId, setOperatorId] = useState('SOC-OPERATOR-01');
-  const [accessPin, setAccessPin] = useState('240917');
+  const [operatorId, setOperatorId] = useState('aegisnet.ai-admin');
+  const [accessPin, setAccessPin] = useState('admin');
   const [bioScanning, setBioScanning] = useState(false);
   const [bioVerified, setBioVerified] = useState(false);
+
+  // Red shake notification state when user clicks Operational Console or a Direct Module card
+  const [portalShake, setPortalShake] = useState(false);
+  const [portalAlertMsg, setPortalAlertMsg] = useState<string | null>(null);
+  const [pendingTargetTab, setPendingTargetTab] = useState<string>('overview');
+  const shakeTimerRef = useRef<number | null>(null);
+  const operatorInputRef = useRef<HTMLInputElement | null>(null);
 
   const totalFlows = overview?.total_events ?? 0;
   const knownAttacks = overview?.known_attacks ?? 0;
@@ -114,19 +126,54 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const pendingTriage = overview?.pending_triage ?? 0;
   const macroF1 = ((overview?.active_model?.macro_f1 ?? 0.992) * 100).toFixed(1);
 
+  const triggerRedPortalAlert = (targetTab: string, targetLabel: string) => {
+    setPendingTargetTab(targetTab);
+    setPortalAlertMsg(
+      `Authentication required to access ${targetLabel} — click Authorize or tap the Fingerprint scanner below.`
+    );
+    setPortalShake(false);
+    if (shakeTimerRef.current) {
+      window.clearTimeout(shakeTimerRef.current);
+    }
+    window.requestAnimationFrame(() => {
+      setPortalShake(true);
+      operatorInputRef.current?.focus();
+    });
+    shakeTimerRef.current = window.setTimeout(() => {
+      setPortalShake(false);
+    }, 650);
+  };
+
   const triggerPortalLogin = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (bioScanning) return;
+
+    const cleanId = operatorId.trim().toLowerCase();
+    const cleanKey = accessPin.trim().toLowerCase();
+
+    if (cleanId !== 'aegisnet.ai-admin' || cleanKey !== 'admin') {
+      setPortalAlertMsg(
+        'Invalid credentials — use operator id: aegisnet.ai-admin and access key: admin'
+      );
+      setPortalShake(false);
+      window.requestAnimationFrame(() => setPortalShake(true));
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = window.setTimeout(() => setPortalShake(false), 650);
+      return;
+    }
+
+    setPortalAlertMsg(null);
     setBioScanning(true);
     setTimeout(() => {
       setBioScanning(false);
       setBioVerified(true);
       setTimeout(() => {
-        onNavigate('overview', 'operations');
-      }, 280);
-    }, 420);
+        onNavigate(pendingTargetTab || 'overview', 'operations');
+      }, 260);
+    }, 400);
   };
 
+  // Ordered 01-08 to match the sequential [1]-[8] numbering in the Left Sidebar
   const directModules = [
     {
       id: 'overview',
@@ -135,7 +182,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       desc: 'Executive KPIs, Gauges & 90-Day Matrix',
       badge: `${totalFlows} FLOWS`,
       icon: LayoutDashboard,
-      portal: 'operations' as const,
     },
     {
       id: 'threat-intel',
@@ -144,78 +190,73 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       desc: 'MITRE ATT&CK & Suricata / nftables Rules',
       badge: `${knownAttacks} ALERTS`,
       icon: Crosshair,
-      portal: 'operations' as const,
-    },
-    {
-      id: 'detection',
-      code: '03',
-      label: 'Detection Center',
-      desc: 'CSV Flow Ingestion & Live Batch Scoring',
-      badge: 'CSV / STREAM',
-      icon: Radar,
-      portal: 'detection' as const,
     },
     {
       id: 'events',
-      code: '04',
+      code: '03',
       label: 'Event Explorer',
       desc: '4-Way Triage Queue & Forensic Payloads',
       badge: `${pendingTriage} PENDING`,
       icon: ListFilter,
-      portal: 'operations' as const,
-    },
-    {
-      id: 'explainability',
-      code: '05',
-      label: 'SHAP Attribution',
-      desc: 'Local TreeSHAP Waterfalls & AI Briefings',
-      badge: 'TreeSHAP',
-      icon: GitBranch,
-      portal: 'detection' as const,
-    },
-    {
-      id: 'model-lab',
-      code: '06',
-      label: 'Model Lab',
-      desc: 'Calibrated RF + Isolation Forest Training',
-      badge: `F1 ${macroF1}%`,
-      icon: FlaskConical,
-      portal: 'detection' as const,
     },
     {
       id: 'monitoring',
-      code: '07',
+      code: '04',
       label: 'System Monitoring',
       desc: '10-Bin PSI Feature Drift & P95 Latency',
       badge: 'PSI DRIFT',
       icon: Activity,
-      portal: 'operations' as const,
     },
     {
       id: 'settings',
-      code: '08',
-      label: 'Thresholds & Settings',
+      code: '05',
+      label: 'Settings',
       desc: 'Configure τ_c, τ_H, τ_IF & Fireworks AI',
       badge: 'τ_c / τ_H / τ_IF',
       icon: Settings,
-      portal: 'operations' as const,
+    },
+    {
+      id: 'detection',
+      code: '06',
+      label: 'Detection Center',
+      desc: 'CSV Flow Ingestion & Live Batch Scoring',
+      badge: 'CSV / STREAM',
+      icon: Radar,
+    },
+    {
+      id: 'explainability',
+      code: '07',
+      label: 'SHAP Attribution',
+      desc: 'Local TreeSHAP Waterfalls & AI Briefings',
+      badge: 'TreeSHAP',
+      icon: GitBranch,
+    },
+    {
+      id: 'model-lab',
+      code: '08',
+      label: 'Model Lab',
+      desc: 'Calibrated RF + Isolation Forest Training',
+      badge: `F1 ${macroF1}%`,
+      icon: FlaskConical,
     },
   ];
 
   return (
     <div className="min-h-full w-full flex flex-col items-center justify-between px-4 py-5 relative select-none">
-      {/* Top Bar: Clean AegisNet Logo (Left) + Operational Console Button (Right) */}
+      {/* Top Bar: Clean AegisNet Logo (Left) + Operational Console Button (Right — Shakes Log In Portal in Red) */}
       <div className="w-full max-w-[860px] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center">
           <AegisLogo size={36} />
         </div>
 
-        {/* Right-Side Operational Console Quick Launch */}
+        {/* Right-Side Operational Console Button -> Shakes Log In Portal in Red to Notify Authentication Required */}
         <div className="flex items-center gap-2">
           <MagneticButton
-            onClick={() => onNavigate(lastConsoleTab || 'overview', 'operations')}
+            onClick={() =>
+              triggerRedPortalAlert('overview', 'Operational Console')
+            }
             className="px-3.5 py-1.5 rounded-[6px] bg-[#f0f6fc] hover:bg-[#c9d1d9] text-[#0d1117] font-heading font-semibold text-xs inline-flex items-center gap-1.5 transition shadow-[0_0_16px_rgba(121,192,255,0.22)]"
-            title="Open SOC Operational Console"
+            title="Authenticate via the SOC Log In Access Portal to enter Operational Console"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-[#0d1117]" />
             <span>Operational Console</span>
@@ -249,7 +290,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {/* Log In Access Portal with Fingerprint Flaticon Leading to Operational Console */}
-        <div className="w-full max-w-[620px] mx-auto rounded-[8px] border border-[#30363d] hover:border-[#79c0ff]/65 bg-[#161b22]/85 p-5 sm:p-6 shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition">
+        <div
+          className={`w-full max-w-[620px] mx-auto rounded-[8px] border bg-[#161b22]/90 p-5 sm:p-6 shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-all ${
+            portalShake
+              ? 'portal-red-shake'
+              : portalAlertMsg
+              ? 'border-[#f85149]/80 shadow-[0_0_22px_rgba(248,81,73,0.3)]'
+              : 'border-[#30363d] hover:border-[#79c0ff]/65'
+          }`}
+        >
+          {portalAlertMsg && (
+            <div className="mb-3.5 px-3 py-2 rounded-[5px] bg-[#f85149]/15 border border-[#f85149]/60 flex items-center gap-2 text-left text-[11px] font-mono text-[#ff7b72]">
+              <AlertTriangle className="w-4 h-4 text-[#f85149] shrink-0" />
+              <span>{portalAlertMsg}</span>
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row items-center gap-5 text-left">
             {/* Interactive Fingerprint Flaticon Biometric Scanner Pad */}
             <button
@@ -261,10 +317,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <FingerprintFlaticon
                 scanning={bioScanning}
                 verified={bioVerified}
+                alertShake={portalShake}
               />
               <span
                 className={`text-[10px] font-mono tracking-wider uppercase px-2 py-0.5 rounded border ${
-                  bioVerified
+                  portalShake
+                    ? 'bg-[#f85149]/20 text-[#ff7b72] border-[#f85149]'
+                    : bioVerified
                     ? 'bg-[#2ea043]/20 text-[#56d364] border-[#2ea043]/40'
                     : bioScanning
                     ? 'bg-[#388bfd]/20 text-[#79c0ff] border-[#388bfd]/40'
@@ -287,7 +346,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div className="flex items-center justify-between border-b border-[#30363d] pb-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Lock className="w-3.5 h-3.5 text-[#79c0ff]" />
+                    <Lock
+                      className={`w-3.5 h-3.5 ${
+                        portalAlertMsg ? 'text-[#f85149]' : 'text-[#79c0ff]'
+                      }`}
+                    />
                     <h2 className="text-base font-heading font-bold text-[#f0f6fc] m-0">
                       SOC Log In Access Portal
                     </h2>
@@ -303,33 +366,34 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[10px] font-mono text-[#8b949e] uppercase mb-1">
-                    Operator ID
+                  <label className="block text-[10px] font-mono text-[#8b949e] mb-1">
+                    operator id
                   </label>
                   <div className="relative">
                     <UserCheck className="w-3.5 h-3.5 text-[#79c0ff] absolute left-2.5 top-2.5" />
                     <input
+                      ref={operatorInputRef}
                       type="text"
                       value={operatorId}
-                      onChange={(e) => setOperatorId(e.target.value)}
-                      className="w-full pl-8 pr-2.5 py-1.5 rounded-[5px] bg-[#0d1117] border border-[#30363d] focus:border-[#79c0ff] text-xs font-mono text-[#f0f6fc] outline-none"
-                      placeholder="SOC-OPERATOR-01"
+                      onChange={(e) => setOperatorId(e.target.value.toLowerCase())}
+                      className="w-full pl-8 pr-2.5 py-1.5 rounded-[5px] bg-[#0d1117] border border-[#30363d] focus:border-[#79c0ff] text-xs font-mono text-[#f0f6fc] lowercase outline-none"
+                      placeholder="aegisnet.ai-admin"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-mono text-[#8b949e] uppercase mb-1">
-                    Access Key / PIN
+                  <label className="block text-[10px] font-mono text-[#8b949e] mb-1">
+                    access key
                   </label>
                   <div className="relative">
                     <KeyRound className="w-3.5 h-3.5 text-[#d2a8ff] absolute left-2.5 top-2.5" />
                     <input
                       type="password"
                       value={accessPin}
-                      onChange={(e) => setAccessPin(e.target.value)}
-                      className="w-full pl-8 pr-2.5 py-1.5 rounded-[5px] bg-[#0d1117] border border-[#30363d] focus:border-[#79c0ff] text-xs font-mono text-[#f0f6fc] outline-none"
-                      placeholder="••••••"
+                      onChange={(e) => setAccessPin(e.target.value.toLowerCase())}
+                      className="w-full pl-8 pr-2.5 py-1.5 rounded-[5px] bg-[#0d1117] border border-[#30363d] focus:border-[#79c0ff] text-xs font-mono text-[#f0f6fc] lowercase outline-none"
+                      placeholder="admin"
                     />
                   </div>
                 </div>
@@ -355,7 +419,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </>
                   ) : (
                     <>
-                      <span>Authorize & Enter Operational Console</span>
+                      <span>
+                        Authorize & Enter{' '}
+                        {pendingTargetTab !== 'overview'
+                          ? directModules.find((m) => m.id === pendingTargetTab)
+                              ?.label || 'Operational Console'
+                          : 'Operational Console'}
+                      </span>
                       <ChevronRight className="w-4 h-4" />
                     </>
                   )}
@@ -365,27 +435,33 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </div>
 
-        {/* Compact Direct Console Module Directory Down Below (Aligned to 620px Portal Width) */}
+        {/* Compact Direct Console Module Directory Down Below (Clicking Any Module Shakes Log In Portal in Red to Notify) */}
         <div className="w-full max-w-[620px] pt-1">
           <div className="flex items-center justify-between mb-1.5 px-0.5">
             <span className="text-[9px] font-mono text-[#8b949e] uppercase tracking-widest">
               DIRECT CONSOLE MODULE DIRECTORY (01 — 08)
             </span>
             <span className="text-[9px] font-mono text-[#79c0ff]">
-              KEYS [1–8]
+              AUTH REQUIRED // KEYS [1–8]
             </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full">
             {directModules.map((mod) => {
               const Icon = mod.icon;
+              const isSelectedTarget =
+                portalAlertMsg && pendingTargetTab === mod.id;
               return (
                 <button
                   key={mod.id}
                   type="button"
-                  onClick={() => onNavigate(mod.id, mod.portal)}
-                  title={`${mod.label} — ${mod.desc}`}
-                  className="group px-2.5 py-1.5 rounded-[5px] bg-[#161b22]/80 hover:bg-[#21262d] border border-[#30363d] hover:border-[#79c0ff]/70 text-left flex items-center justify-between gap-1.5 transition"
+                  onClick={() => triggerRedPortalAlert(mod.id, mod.label)}
+                  title={`${mod.label} — Authenticate via Log In Portal above to open`}
+                  className={`group px-2.5 py-1.5 rounded-[5px] bg-[#161b22]/80 hover:bg-[#21262d] border text-left flex items-center justify-between gap-1.5 transition ${
+                    isSelectedTarget
+                      ? 'border-[#f85149] bg-[#f85149]/10'
+                      : 'border-[#30363d] hover:border-[#f85149]/70'
+                  }`}
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-[9px] font-mono text-[#8b949e] shrink-0">
@@ -396,7 +472,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       {mod.label}
                     </span>
                   </div>
-                  <ChevronRight className="w-2.5 h-2.5 text-[#8b949e] group-hover:text-[#79c0ff] shrink-0 opacity-60 group-hover:opacity-100 transition" />
+                  <Lock className="w-2.5 h-2.5 text-[#8b949e] group-hover:text-[#f85149] shrink-0 opacity-70 group-hover:opacity-100 transition" />
                 </button>
               );
             })}
