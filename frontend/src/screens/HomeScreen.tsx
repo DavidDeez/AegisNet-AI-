@@ -41,12 +41,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   scanning = false,
 }) => {
   const totalFlows = overview?.total_events ?? 0;
-  const knownAttacks = overview?.known_attack_events ?? 0;
-  const openSetAnomalies = overview?.anomalous_unknown_events ?? 0;
+  const knownAttacks = overview?.known_attacks ?? 0;
+  const openSetAnomalies = overview?.anomalous_unknown ?? 0;
   const pendingTriage = overview?.pending_triage ?? 0;
-  const macroF1 = ((overview?.latest_model?.macro_f1 ?? 0.992) * 100).toFixed(1);
+  const macroF1 = ((overview?.active_model?.macro_f1 ?? 0.992) * 100).toFixed(1);
   const openSetRecall = (
-    (overview?.latest_model?.open_set_anomaly_recall ?? 0.918) * 100
+    (overview?.active_model?.open_set_recall_at_5pct_fpr ?? 0.918) * 100
   ).toFixed(1);
 
   const directModules = [
