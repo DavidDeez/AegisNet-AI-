@@ -414,11 +414,11 @@ export const App: React.FC = () => {
                   sidebarCollapsed ? 'mt-1' : ''
                 }`}
               >
-                {/* Home Page Link */}
+                {/* Home Page Link (No number on Home Page) */}
                 <div>
                   <button
                     onClick={() => navigateTo('home')}
-                    title="Home Page [0]"
+                    title="Home Page"
                     className={`w-full relative flex items-center ${
                       sidebarCollapsed
                         ? 'justify-center py-2.5 px-0'
@@ -433,9 +433,6 @@ export const App: React.FC = () => {
                       <Home className="w-4 h-4 shrink-0 text-slate-400" />
                       {!sidebarCollapsed && <span className="truncate">Home Page</span>}
                     </span>
-                    {!sidebarCollapsed && (
-                      <span className="text-[10px] text-slate-600">[0]</span>
-                    )}
                   </button>
                 </div>
 
@@ -798,32 +795,34 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* Locked Bottom Terminal Status Bar */}
-      <footer className="h-7 bg-[#090c10] border-t border-white/[0.08] px-4 flex items-center justify-between text-[10px] font-mono text-slate-400 select-none shrink-0 z-20">
-        <div className="flex items-center gap-4">
-          <span className="hidden md:inline">
-            XAI: TreeSHAP (Additive Path Decomposition)
-          </span>
-          <span className="hidden lg:inline">
-            P95_LATENCY:{' '}
-            {overview?.system_health?.p95_latency_ms?.toFixed(1) || '0.0'} ms
-          </span>
-          <span className="hidden lg:inline">
-            PSI_MAX:{' '}
-            {overview?.system_health?.max_drift_psi?.toFixed(4) || '0.0000'}
-          </span>
-        </div>
-        <div className="flex items-center gap-3 sm:gap-4">
-          <span className="hidden sm:inline text-slate-500">
-            KEYS: [0] HOME //{' '}
-            <strong className="font-extrabold text-[#f0f6fc]">
-              6 → 1 → 3 → 7 → 2 → 4 → 5 → 8
-            </strong>{' '}
-            // [ [ ] SIDEBAR // [CTRL+K] CMD
-          </span>
-          <span className="text-slate-300 whitespace-nowrap">{utcClock}</span>
-        </div>
-      </footer>
+      {/* Locked Bottom Terminal Status Bar (Only on Console Screens, Not on Home Page) */}
+      {activeTab !== 'home' && (
+        <footer className="h-7 bg-[#090c10] border-t border-white/[0.08] px-4 flex items-center justify-between text-[10px] font-mono text-slate-400 select-none shrink-0 z-20">
+          <div className="flex items-center gap-4">
+            <span className="hidden md:inline">
+              XAI: TreeSHAP (Additive Path Decomposition)
+            </span>
+            <span className="hidden lg:inline">
+              P95_LATENCY:{' '}
+              {overview?.system_health?.p95_latency_ms?.toFixed(1) || '0.0'} ms
+            </span>
+            <span className="hidden lg:inline">
+              PSI_MAX:{' '}
+              {overview?.system_health?.max_drift_psi?.toFixed(4) || '0.0000'}
+            </span>
+          </div>
+          <div className="flex items-center gap-3 sm:gap-4">
+            <span className="hidden sm:inline text-slate-500">
+              KEYS:{' '}
+              <strong className="font-extrabold text-[#f0f6fc]">
+                6 → 1 → 3 → 7 → 2 → 4 → 5 → 8
+              </strong>{' '}
+              // [ [ ] SIDEBAR // [CTRL+K] CMD
+            </span>
+            <span className="text-slate-300 whitespace-nowrap">{utcClock}</span>
+          </div>
+        </footer>
+      )}
 
       {/* Command Palette Modal (Ctrl+K) */}
       {cmdOpen && (

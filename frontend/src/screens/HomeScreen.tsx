@@ -439,10 +439,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div className="w-full max-w-[620px] pt-1">
           <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5 px-0.5">
             <span className="text-[9px] font-mono text-[#8b949e] uppercase tracking-widest">
-              DIRECT CONSOLE MODULE DIRECTORY (01 — 08)
-            </span>
-            <span className="text-[9.5px] font-mono font-extrabold text-[#f0f6fc]">
-              6 → 1 → 3 → 7 → 2 → 4 → 5 → 8
+              DIRECT CONSOLE MODULE DIRECTORY
             </span>
           </div>
 
@@ -464,9 +461,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-[9px] font-mono text-[#8b949e] shrink-0">
-                      {mod.code}
-                    </span>
                     <Icon className="w-3 h-3 text-[#79c0ff] shrink-0 group-hover:scale-110 transition-transform" />
                     <span className="text-[11px] font-heading font-medium text-[#c9d1d9] group-hover:text-white truncate">
                       {mod.label}
