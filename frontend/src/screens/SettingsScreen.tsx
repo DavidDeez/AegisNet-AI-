@@ -50,9 +50,9 @@ export const SettingsScreen: React.FC<Props> = ({ onSettingsChanged }) => {
   }
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-6xl w-full mx-auto space-y-6 py-2">
       {savedBanner && (
-        <div className="bg-emerald-950/50 border border-emerald-500/40 rounded-lg p-3.5 flex items-center gap-2.5 text-xs text-emerald-200 font-mono">
+        <div className="bg-emerald-950/50 border border-emerald-500/40 rounded-lg p-3.5 flex items-center justify-center gap-2.5 text-xs text-emerald-200 font-mono">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>
             Runtime detection, uncertainty, and drift thresholds persisted to database.
@@ -62,13 +62,18 @@ export const SettingsScreen: React.FC<Props> = ({ onSettingsChanged }) => {
 
       <form
         onSubmit={handleSave}
-        className="bg-[#0d1117] border border-[#21262d] rounded-lg p-6 space-y-6"
+        className="bg-[#0d1117] border border-[#21262d] rounded-lg p-6 md:p-8 space-y-6"
       >
-        <div className="flex items-center gap-2 border-b border-[#21262d] pb-3">
-          <Settings className="w-4 h-4 text-sky-400" />
-          <h3 className="text-sm font-semibold text-slate-200">
-            Decision Engine, Uncertainty & Anomaly Thresholds
-          </h3>
+        <div className="flex flex-col items-center justify-center text-center gap-1.5 border-b border-[#21262d] pb-4">
+          <div className="flex items-center gap-2">
+            <Settings className="w-4 h-4 text-sky-400" />
+            <h3 className="text-base font-heading font-semibold text-slate-100">
+              Decision Engine, Uncertainty & Anomaly Thresholds
+            </h3>
+          </div>
+          <p className="text-xs text-slate-400 font-mono">
+            Configure supervised confidence (τ_c), Shannon entropy (τ_H), Isolation Forest open-set quantile (τ_IF), and PSI drift boundaries
+          </p>
         </div>
 
         {aiCopilot && (

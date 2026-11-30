@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Home,
   LayoutDashboard,
   Crosshair,
   Radar,
@@ -14,10 +15,12 @@ import {
   Download,
   PanelLeftClose,
   PanelLeftOpen,
+  ArrowLeft,
   X,
 } from 'lucide-react';
 import { aegisApi } from './api/client';
 import type { OverviewResponse, ThreatIntelResponse } from './types/aegis';
+import { HomeScreen } from './screens/HomeScreen';
 import { OverviewScreen } from './screens/OverviewScreen';
 import { ThreatIntelScreen } from './screens/ThreatIntelScreen';
 import { DetectionCenterScreen } from './screens/DetectionCenterScreen';
@@ -38,6 +41,7 @@ import {
 } from './components/InteractiveEffects';
 
 const NAV_ITEMS = [
+  { id: 'home', key: '0', label: 'Home Page', icon: Home },
   { id: 'overview', key: '1', label: 'Overview', icon: LayoutDashboard },
   { id: 'threat-intel', key: '2', label: 'Threat Intelligence', icon: Crosshair },
   { id: 'detection', key: '3', label: 'Detection Center', icon: Radar },
@@ -48,11 +52,112 @@ const NAV_ITEMS = [
   { id: 'settings', key: '8', label: 'Settings', icon: Settings },
 ];
 
+const VALID_TABS = new Set(NAV_ITEMS.map((item) => item.id));
+const STORAGE_KEY_TAB = 'aegisnet_active_tab_v1';
+const STORAGE_KEY_HISTORY = 'aegisnet_nav_history_v1';
+const STORAGE_KEY_LAST_CONSOLE = 'aegisnet_last_console_tab_v1';
+const STORAGE_KEY_SIDEBAR = 'aegisnet_sidebar_collapsed_v1';
+
 export const App: React.FC = () => {
   useGlobalGlassCursorEngine();
 
-  const [activeTab, setActiveTab] = useState<string>('overview');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  // Restore exact last visited page across reloads
+  const [activeTab, setActiveTabState] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_TAB);
+      if (saved && VALID_TABS.has(saved)) {
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'home';
+  });
+
+  const [navHistory, setNavHistory] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_HISTORY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((t) => typeof t === 'string' && VALID_TABS.has(t));
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  const [lastConsoleTab, setLastConsoleTab] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_LAST_CONSOLE);
+      if (saved && VALID_TABS.has(saved) && saved !== 'home') {
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return 'overview';
+  });
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_SIDEBAR) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_TAB, activeTab);
+      if (activeTab !== 'home') {
+        setLastConsoleTab(activeTab);
+        localStorage.setItem(STORAGE_KEY_LAST_CONSOLE, activeTab);
+      }
+    } catch {
+      // ignore
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(navHistory.slice(-25)));
+    } catch {
+      // ignore
+    }
+  }, [navHistory]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_SIDEBAR, String(sidebarCollapsed));
+    } catch {
+      // ignore
+    }
+  }, [sidebarCollapsed]);
+
+  const navigateTo = useCallback(
+    (nextTab: string) => {
+      if (!VALID_TABS.has(nextTab) || nextTab === activeTab) return;
+      setNavHistory((prev) => [...prev.slice(-24), activeTab]);
+      setActiveTabState(nextTab);
+    },
+    [activeTab]
+  );
+
+  const handleBack = useCallback(() => {
+    if (navHistory.length > 0) {
+      const prevTab = navHistory[navHistory.length - 1];
+      setNavHistory((prev) => prev.slice(0, -1));
+      setActiveTabState(prevTab);
+    } else if (activeTab !== 'home') {
+      setActiveTabState('home');
+    } else {
+      setActiveTabState(lastConsoleTab || 'overview');
+    }
+  }, [navHistory, activeTab, lastConsoleTab]);
+
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [threatIntel, setThreatIntel] = useState<ThreatIntelResponse | null>(
     null
@@ -112,7 +217,7 @@ export const App: React.FC = () => {
     refreshCoreData();
   }, []);
 
-  // Keyboard shortcuts: Ctrl+K for Command Palette, Ctrl+B or [ to toggle sidebar, 1-8 for screens
+  // Keyboard shortcuts: Ctrl+K for Command Palette, Ctrl+B or [ to toggle sidebar, 0-8 for screens
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -139,12 +244,12 @@ export const App: React.FC = () => {
       }
       const found = NAV_ITEMS.find((n) => n.key === e.key);
       if (found && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        setActiveTab(found.id);
+        navigateTo(found.id);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [cmdOpen]);
+  }, [cmdOpen, navigateTo]);
 
   // Live Benchmark Replay Stream loop
   useEffect(() => {
@@ -179,13 +284,13 @@ export const App: React.FC = () => {
 
   const handleInspectEvent = (eventUid: string) => {
     setSelectedEventUid(eventUid);
-    setActiveTab('events');
+    navigateTo('events');
     setCmdOpen(false);
   };
 
   const handleOpenExplainability = (eventUid: string) => {
     setSelectedEventUid(eventUid);
-    setActiveTab('explainability');
+    navigateTo('explainability');
     setCmdOpen(false);
   };
 
@@ -219,332 +324,343 @@ export const App: React.FC = () => {
 
   return (
     <div className="h-screen w-screen overflow-hidden text-[#c9d1d9] flex flex-col relative">
-      {/* GradeGuide Multiplied Excited Star/Electron Canvas + Blueprint Grid + Sentinel Flyer + Live Terminal */}
+      {/* GradeGuide Electron Canvas + Blueprint Grid + Sentinel Flyer + Live Terminal */}
       <ElectronCanvasBackground />
       <div className="blueprint-grid" />
       <FloatingSentinelDrone />
       <TerminalBackground />
 
-      {/* Main Locked Console Area (Sidebar + Right Viewport; neither sidebar nor top bar scrolls away) */}
-      <div className="flex-1 flex min-h-0 overflow-hidden relative z-10">
-        {/* Collapsible & Locked Left SOC Sidebar */}
-        <aside
-          className={`${
-            sidebarCollapsed ? 'w-[68px]' : 'w-60'
-          } h-full bg-[#0d1117] border-r border-white/[0.08] flex flex-col justify-between shrink-0 z-20 transition-all duration-300 ease-out select-none overflow-hidden`}
-        >
-          <div className="flex flex-col min-h-0">
-            {/* Custom Vector AegisNet Crest & Collapse Button */}
-            <div
-              className={`h-14 px-3.5 border-b border-white/[0.08] flex items-center ${
-                sidebarCollapsed ? 'justify-center' : 'justify-between'
-              } shrink-0`}
-            >
+      {activeTab === 'home' ? (
+        /* Full-Screen GradeGuide-Style Home Page */
+        <div className="flex-1 overflow-y-auto relative z-10">
+          <HomeScreen
+            onNavigate={navigateTo}
+            onBack={handleBack}
+            canGoBack={navHistory.length > 0}
+            lastConsoleTab={lastConsoleTab}
+            overview={overview}
+          />
+        </div>
+      ) : (
+        /* Main Locked Operational Console Area (Sidebar + Right Viewport) */
+        <div className="flex-1 flex min-h-0 overflow-hidden relative z-10">
+          {/* Collapsible & Locked Left SOC Sidebar (No duplicate close buttons inside sidebar) */}
+          <aside
+            className={`${
+              sidebarCollapsed ? 'w-[68px]' : 'w-60'
+            } h-full bg-[#0d1117] border-r border-white/[0.08] flex flex-col justify-between shrink-0 z-20 transition-all duration-300 ease-out select-none overflow-hidden`}
+          >
+            <div className="flex flex-col min-h-0">
+              {/* Custom Vector AegisNet Crest (Clicks to Home Page) */}
               <div
-                onClick={() => setActiveTab('overview')}
-                className="cursor-pointer"
-                title="AegisNet — Open-Set XAI NIDS"
+                className={`h-14 px-3.5 border-b border-white/[0.08] flex items-center ${
+                  sidebarCollapsed ? 'justify-center' : 'justify-start'
+                } shrink-0`}
               >
-                <AegisLogo collapsed={sidebarCollapsed} size={34} />
+                <div
+                  onClick={() => navigateTo('home')}
+                  className="cursor-pointer"
+                  title="Return to AegisNet Home Page [0]"
+                >
+                  <AegisLogo collapsed={sidebarCollapsed} size={34} />
+                </div>
               </div>
 
               {!sidebarCollapsed && (
-                <button
-                  onClick={() => setSidebarCollapsed(true)}
-                  className="p-1.5 rounded-[3px] text-slate-400 hover:text-white hover:bg-white/[0.06] transition"
-                  title="Collapse Sidebar ([ or Ctrl+B)"
-                >
-                  <PanelLeftClose className="w-4 h-4" />
-                </button>
+                <div className="px-4 pt-3 pb-1 text-[10px] font-mono text-slate-500 tracking-wider flex items-center justify-between">
+                  <span>NAVIGATION</span>
+                  <span>[0-8]</span>
+                </div>
               )}
+
+              <nav
+                className={`px-2 py-2 space-y-1 overflow-y-auto ${
+                  sidebarCollapsed ? 'mt-1' : ''
+                }`}
+              >
+                {NAV_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  const hasBadge =
+                    item.id === 'events' &&
+                    overview &&
+                    overview.pending_triage > 0;
+
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => navigateTo(item.id)}
+                      title={`${item.label} [${item.key}]`}
+                      className={`w-full relative flex items-center ${
+                        sidebarCollapsed
+                          ? 'justify-center py-2.5 px-0'
+                          : 'justify-between px-3 py-2'
+                      } rounded-[3px] text-xs font-mono transition-all ${
+                        isActive
+                          ? 'bg-white/[0.1] text-white border-l-2 border-l-sky-400 font-medium shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]'
+                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${
+                            isActive ? 'text-sky-300' : 'text-slate-400'
+                          }`}
+                        />
+                        {!sidebarCollapsed && (
+                          <span className="truncate">{item.label}</span>
+                        )}
+                      </span>
+
+                      {!sidebarCollapsed ? (
+                        <span className="flex items-center gap-1.5">
+                          {hasBadge && (
+                            <span className="px-1.5 py-0.2 text-[10px] font-mono rounded-[2px] bg-red-500/20 text-red-300 border border-red-500/35">
+                              {overview?.pending_triage}
+                            </span>
+                          )}
+                          <span className="text-[10px] text-slate-600">
+                            [{item.key}]
+                          </span>
+                        </span>
+                      ) : (
+                        hasBadge && (
+                          <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500" />
+                        )
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
             </div>
 
-            {!sidebarCollapsed && (
-              <div className="px-4 pt-3 pb-1 text-[10px] font-mono text-slate-500 tracking-wider flex items-center justify-between">
-                <span>OPERATIONS CONSOLE</span>
-                <span>[1-8]</span>
+            {/* Bottom Sidebar Status Indicator (No duplicate collapse button) */}
+            {sidebarCollapsed ? (
+              <div className="p-3 border-t border-white/[0.08] flex flex-col items-center">
+                <span
+                  title={
+                    overview?.system_health?.ml_engine_ready
+                      ? 'Engine Ready'
+                      : 'Syncing'
+                  }
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    overview?.system_health?.ml_engine_ready
+                      ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]'
+                      : 'bg-amber-400'
+                  }`}
+                />
               </div>
-            )}
-
-            <nav
-              className={`px-2 py-2 space-y-1 overflow-y-auto ${
-                sidebarCollapsed ? 'mt-1' : ''
-              }`}
-            >
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.id;
-                const hasBadge =
-                  item.id === 'events' &&
-                  overview &&
-                  overview.pending_triage > 0;
-
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id)}
-                    title={`${item.label} [${item.key}]`}
-                    className={`w-full relative flex items-center ${
-                      sidebarCollapsed
-                        ? 'justify-center py-2.5 px-0'
-                        : 'justify-between px-3 py-2'
-                    } rounded-[3px] text-xs font-mono transition-all ${
-                      isActive
-                        ? 'bg-white/[0.1] text-white border-l-2 border-l-sky-400 font-medium shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]'
-                        : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+            ) : (
+              <div className="p-3 m-2.5 rounded-[3px] bg-[#090c10] border border-white/[0.07] space-y-1.5 text-[10px] font-mono shrink-0">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">PIPELINE</span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 ${
+                      overview?.system_health?.ml_engine_ready
+                        ? 'text-emerald-400'
+                        : 'text-amber-400'
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
-                      <Icon
-                        className={`w-4 h-4 shrink-0 ${
-                          isActive ? 'text-sky-300' : 'text-slate-400'
-                        }`}
-                      />
-                      {!sidebarCollapsed && (
-                        <span className="truncate">{item.label}</span>
-                      )}
-                    </span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                    {overview?.system_health?.ml_engine_ready ? 'READY' : 'SYNC'}
+                  </span>
+                </div>
+                <div className="text-slate-400 truncate">
+                  ID: {overview?.system_health?.active_model_version || '—'}
+                </div>
+                <div className="text-slate-500 flex items-center justify-between">
+                  <span>INGEST:</span>
+                  <span className="text-slate-300">
+                    {liveReplayActive ? 'REPLAY_STREAM' : 'BATCH_VERIFIED'}
+                  </span>
+                </div>
+              </div>
+            )}
+          </aside>
 
-                    {!sidebarCollapsed ? (
-                      <span className="flex items-center gap-1.5">
-                        {hasBadge && (
-                          <span className="px-1.5 py-0.2 text-[10px] font-mono rounded-[2px] bg-red-500/20 text-red-300 border border-red-500/35">
-                            {overview?.pending_triage}
-                          </span>
-                        )}
-                        <span className="text-[10px] text-slate-600">
-                          [{item.key}]
-                        </span>
-                      </span>
-                    ) : (
-                      hasBadge && (
-                        <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500" />
-                      )
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
+          {/* Right Column: Fixed Top Bar + Independently Scrollable Main Viewport */}
+          <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+            {/* Locked Top Console Bar (Single Sidebar Button + Always-Visible Back Button + Single-Line Pipeline Text) */}
+            <header className="h-14 bg-[#0d1117] border-b border-white/[0.08] px-4 flex items-center justify-between gap-3 shrink-0 z-20">
+              <div className="flex items-center gap-2 min-w-0 flex-1 font-mono">
+                {/* 1 Single Sidebar Toggle Button */}
+                <button
+                  onClick={() => setSidebarCollapsed((prev) => !prev)}
+                  className="p-1.5 rounded-[4px] bg-[#090c10] border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition shrink-0"
+                  title={
+                    sidebarCollapsed
+                      ? 'Expand Sidebar ([ or Ctrl+B)'
+                      : 'Collapse Sidebar ([ or Ctrl+B)'
+                  }
+                >
+                  {sidebarCollapsed ? (
+                    <PanelLeftOpen className="w-3.5 h-3.5 text-sky-400" />
+                  ) : (
+                    <PanelLeftClose className="w-3.5 h-3.5 text-slate-400" />
+                  )}
+                </button>
 
-          {/* Bottom Sidebar Status / Expand Toggle */}
-          {sidebarCollapsed ? (
-            <div className="p-2.5 border-t border-white/[0.08] flex flex-col items-center gap-3">
-              <span
-                title={
-                  overview?.system_health?.ml_engine_ready
-                    ? 'Engine Ready'
-                    : 'Syncing'
-                }
-                className={`w-2.5 h-2.5 rounded-full ${
-                  overview?.system_health?.ml_engine_ready
-                    ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]'
-                    : 'bg-amber-400'
-                }`}
-              />
-              <button
-                onClick={() => setSidebarCollapsed(false)}
-                className="p-1.5 rounded-[3px] text-slate-400 hover:text-white hover:bg-white/[0.06] transition"
-                title="Expand Sidebar ([ or Ctrl+B)"
-              >
-                <PanelLeftOpen className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
-            <div className="p-3 m-2.5 rounded-[3px] bg-[#090c10] border border-white/[0.07] space-y-1.5 text-[10px] font-mono shrink-0">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">PIPELINE</span>
-                <span
-                  className={`inline-flex items-center gap-1.5 ${
-                    overview?.system_health?.ml_engine_ready
-                      ? 'text-emerald-400'
-                      : 'text-amber-400'
+                {/* Always-Visible Back Button */}
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="px-2.5 py-1 rounded-[4px] bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] hover:border-[#79c0ff] text-[11px] font-mono text-[#c9d1d9] hover:text-white inline-flex items-center gap-1.5 transition shrink-0"
+                  title="Go Back to Previous Page"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 text-[#79c0ff]" />
+                  <span>Back</span>
+                </button>
+
+                <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+                  <h1 className="text-xs sm:text-sm font-heading font-bold holographic-text uppercase tracking-wide whitespace-nowrap shrink-0">
+                    {NAV_ITEMS.find((n) => n.id === activeTab)?.label}
+                  </h1>
+                  <span className="single-line-pipeline text-[10px] sm:text-[11px] font-mono text-[#8b949e] whitespace-nowrap overflow-hidden text-ellipsis">
+                    //{' '}
+                    <TypewriterText
+                      text="Calibrated RF + Isolation Forest Open-Set Triage + TreeSHAP"
+                      delay={28}
+                      className="single-line-pipeline whitespace-nowrap"
+                    />
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {/* Command Palette Trigger */}
+                <MagneticButton
+                  onClick={() => setCmdOpen(true)}
+                  className="px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] inline-flex items-center gap-2 transition"
+                  title="Open Command Palette (Ctrl+K)"
+                >
+                  <Search className="w-3 h-3 text-[#79c0ff]" />
+                  <span className="hidden lg:inline">Search / Command</span>
+                  <kbd className="px-1 py-0.2 text-[9px] rounded-[3px] bg-[#0d1117] text-[#8b949e] border border-[#30363d]">
+                    Ctrl+K
+                  </kbd>
+                </MagneticButton>
+
+                {/* Live Benchmark Replay Stream Toggle */}
+                <MagneticButton
+                  onClick={() => setLiveReplayActive((prev) => !prev)}
+                  className={`px-2.5 py-1.5 rounded-[6px] text-[11px] font-mono border inline-flex items-center gap-1.5 transition ${
+                    liveReplayActive
+                      ? 'bg-[#2ea043]/20 text-[#56d364] border-[#2ea043]'
+                      : 'bg-[#21262d] text-[#c9d1d9] border-[#30363d] hover:border-[#8b949e]'
                   }`}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                  {overview?.system_health?.ml_engine_ready ? 'READY' : 'SYNC'}
-                </span>
-              </div>
-              <div className="text-slate-400 truncate">
-                ID: {overview?.system_health?.active_model_version || '—'}
-              </div>
-              <div className="text-slate-500 flex items-center justify-between">
-                <span>INGEST:</span>
-                <span className="text-slate-300">
-                  {liveReplayActive ? 'REPLAY_STREAM' : 'BATCH_VERIFIED'}
-                </span>
-              </div>
-            </div>
-          )}
-        </aside>
-
-        {/* Right Column: Fixed Top Bar + Independently Scrollable Main Viewport */}
-        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-          {/* Locked Top Console Bar (Never Scrolls Out of View) */}
-          <header className="h-14 bg-[#0d1117] border-b border-white/[0.08] px-5 flex items-center justify-between shrink-0 z-20">
-            <div className="flex items-center gap-3 font-mono">
-              <button
-                onClick={() => setSidebarCollapsed((prev) => !prev)}
-                className="p-1.5 rounded-[3px] bg-[#090c10] border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition"
-                title={
-                  sidebarCollapsed
-                    ? 'Open Sidebar ([ or Ctrl+B)'
-                    : 'Close Sidebar ([ or Ctrl+B)'
-                }
-              >
-                {sidebarCollapsed ? (
-                  <PanelLeftOpen className="w-3.5 h-3.5 text-sky-400" />
-                ) : (
-                  <PanelLeftClose className="w-3.5 h-3.5 text-slate-400" />
-                )}
-              </button>
-
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-sm font-heading font-bold holographic-text uppercase tracking-wide">
-                  {NAV_ITEMS.find((n) => n.id === activeTab)?.label}
-                </h1>
-                <span className="text-[11px] font-mono text-[#8b949e] hidden xl:inline">
-                  //{' '}
-                  <TypewriterText
-                    text="Calibrated RF + Isolation Forest Open-Set Triage + TreeSHAP"
-                    delay={28}
+                  <Radio
+                    className={`w-3 h-3 ${
+                      liveReplayActive
+                        ? 'text-[#56d364] animate-pulse'
+                        : 'text-[#8b949e]'
+                    }`}
                   />
-                </span>
+                  <span className="hidden sm:inline">
+                    {liveReplayActive ? 'STREAM: ACTIVE' : 'REPLAY STREAM'}
+                  </span>
+                </MagneticButton>
+
+                {/* Export CSV */}
+                <a
+                  href={aegisApi.getExportCsvUrl()}
+                  download="aegisnet_forensic_events.csv"
+                  className="px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] hidden xl:inline-flex items-center gap-1.5 transition"
+                >
+                  <Download className="w-3 h-3 text-[#79c0ff]" />
+                  <span>EXPORT CSV</span>
+                </a>
+
+                {/* Refresh */}
+                <MagneticButton
+                  onClick={refreshCoreData}
+                  className="px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] inline-flex items-center gap-1.5 transition"
+                >
+                  <RefreshCw
+                    className={`w-3 h-3 ${
+                      loading ? 'animate-spin text-[#79c0ff]' : ''
+                    }`}
+                  />
+                  <span className="hidden md:inline">SYNC</span>
+                </MagneticButton>
               </div>
-            </div>
+            </header>
 
-            <div className="flex items-center gap-2">
-              {/* Command Palette Trigger */}
-              <MagneticButton
-                onClick={() => setCmdOpen(true)}
-                className="px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] inline-flex items-center gap-2 transition"
-                title="Open Command Palette (Ctrl+K)"
-              >
-                <Search className="w-3 h-3 text-[#79c0ff]" />
-                <span className="hidden sm:inline">Search / Command</span>
-                <kbd className="px-1 py-0.2 text-[9px] rounded-[3px] bg-[#0d1117] text-[#8b949e] border border-[#30363d]">
-                  Ctrl+K
-                </kbd>
-              </MagneticButton>
-
-              {/* Live Benchmark Replay Stream Toggle */}
-              <MagneticButton
-                onClick={() => setLiveReplayActive((prev) => !prev)}
-                className={`px-2.5 py-1.5 rounded-[6px] text-[11px] font-mono border inline-flex items-center gap-1.5 transition ${
-                  liveReplayActive
-                    ? 'bg-[#2ea043]/20 text-[#56d364] border-[#2ea043]'
-                    : 'bg-[#21262d] text-[#c9d1d9] border-[#30363d] hover:border-[#8b949e]'
-                }`}
-              >
-                <Radio
-                  className={`w-3 h-3 ${
-                    liveReplayActive
-                      ? 'text-[#56d364] animate-pulse'
-                      : 'text-[#8b949e]'
-                  }`}
-                />
-                <span>
-                  {liveReplayActive ? 'STREAM: ACTIVE' : 'REPLAY STREAM'}
-                </span>
-              </MagneticButton>
-
-              {/* Export CSV */}
-              <a
-                href={aegisApi.getExportCsvUrl()}
-                download="aegisnet_forensic_events.csv"
-                className="px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] hidden md:inline-flex items-center gap-1.5 transition"
-              >
-                <Download className="w-3 h-3 text-[#79c0ff]" />
-                <span>EXPORT CSV</span>
-              </a>
-
-              {/* Refresh */}
-              <MagneticButton
-                onClick={refreshCoreData}
-                className="px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] inline-flex items-center gap-1.5 transition"
-              >
-                <RefreshCw
-                  className={`w-3 h-3 ${loading ? 'animate-spin text-[#79c0ff]' : ''}`}
-                />
-                <span className="hidden sm:inline">SYNC</span>
-              </MagneticButton>
-            </div>
-          </header>
-
-          {/* Stream Activity Banner */}
-          {streamToast && (
-            <div className="mx-5 mt-3 px-3.5 py-2 rounded-[3px] bg-[#0d1117] border border-white/15 border-l-2 border-l-emerald-400 flex items-center justify-between text-xs font-mono text-slate-200 shrink-0">
-              <span>{streamToast}</span>
-              <button
-                onClick={() => setStreamToast(null)}
-                className="text-slate-400 hover:text-white"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
-          {/* Independently Scrollable Workspace Content */}
-          <main className="p-5 flex-1 overflow-y-auto min-h-0">
-            {backendError && (
-              <div className="mb-4 bg-red-950/50 border border-red-500/40 rounded-[3px] p-3 text-xs font-mono text-red-200">
-                [ERR_BACKEND_UNREACHABLE] {backendError}
+            {/* Stream Activity Banner */}
+            {streamToast && (
+              <div className="mx-5 mt-3 px-3.5 py-2 rounded-[3px] bg-[#0d1117] border border-white/15 border-l-2 border-l-emerald-400 flex items-center justify-between text-xs font-mono text-slate-200 shrink-0">
+                <span>{streamToast}</span>
+                <button
+                  onClick={() => setStreamToast(null)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
 
-            {activeTab === 'overview' && (
-              <OverviewScreen
-                data={overview}
-                loading={loading}
-                onInspectEvent={handleInspectEvent}
-                onNavigate={setActiveTab}
-              />
-            )}
+            {/* Independently Scrollable Workspace Content */}
+            <main className="p-5 flex-1 overflow-y-auto min-h-0">
+              {backendError && (
+                <div className="mb-4 bg-red-950/50 border border-red-500/40 rounded-[3px] p-3 text-xs font-mono text-red-200">
+                  [ERR_BACKEND_UNREACHABLE] {backendError}
+                </div>
+              )}
 
-            {activeTab === 'threat-intel' && (
-              <ThreatIntelScreen
-                data={threatIntel}
-                loading={loading}
-                onInspectEvent={handleInspectEvent}
-              />
-            )}
+              {activeTab === 'overview' && (
+                <OverviewScreen
+                  data={overview}
+                  loading={loading}
+                  onInspectEvent={handleInspectEvent}
+                  onNavigate={navigateTo}
+                />
+              )}
 
-            {activeTab === 'detection' && (
-              <DetectionCenterScreen
-                onBatchAnalyzed={refreshCoreData}
-                onInspectEvent={handleInspectEvent}
-              />
-            )}
+              {activeTab === 'threat-intel' && (
+                <ThreatIntelScreen
+                  data={threatIntel}
+                  loading={loading}
+                  onInspectEvent={handleInspectEvent}
+                />
+              )}
 
-            {activeTab === 'events' && (
-              <EventExplorerScreen
-                selectedEventUid={selectedEventUid}
-                onSelectEventUid={setSelectedEventUid}
-                onOpenExplainability={handleOpenExplainability}
-                onEventUpdated={refreshCoreData}
-              />
-            )}
+              {activeTab === 'detection' && (
+                <DetectionCenterScreen
+                  onBatchAnalyzed={refreshCoreData}
+                  onInspectEvent={handleInspectEvent}
+                />
+              )}
 
-            {activeTab === 'explainability' && (
-              <ExplainabilityScreen
-                selectedEventUid={selectedEventUid}
-                recentEvents={overview?.recent_events || []}
-                onSelectEventUid={setSelectedEventUid}
-              />
-            )}
+              {activeTab === 'events' && (
+                <EventExplorerScreen
+                  selectedEventUid={selectedEventUid}
+                  onSelectEventUid={setSelectedEventUid}
+                  onOpenExplainability={handleOpenExplainability}
+                  onEventUpdated={refreshCoreData}
+                />
+              )}
 
-            {activeTab === 'model-lab' && (
-              <ModelLabScreen onModelTrained={refreshCoreData} />
-            )}
+              {activeTab === 'explainability' && (
+                <ExplainabilityScreen
+                  selectedEventUid={selectedEventUid}
+                  recentEvents={overview?.recent_events || []}
+                  onSelectEventUid={setSelectedEventUid}
+                />
+              )}
 
-            {activeTab === 'monitoring' && <MonitoringScreen />}
+              {activeTab === 'model-lab' && (
+                <ModelLabScreen onModelTrained={refreshCoreData} />
+              )}
 
-            {activeTab === 'settings' && (
-              <SettingsScreen onSettingsChanged={refreshCoreData} />
-            )}
-          </main>
+              {activeTab === 'monitoring' && <MonitoringScreen />}
+
+              {activeTab === 'settings' && (
+                <SettingsScreen onSettingsChanged={refreshCoreData} />
+              )}
+            </main>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Locked Bottom Terminal Status Bar */}
       <footer className="h-7 bg-[#090c10] border-t border-white/[0.08] px-4 flex items-center justify-between text-[10px] font-mono text-slate-400 select-none shrink-0 z-20">
@@ -570,7 +686,7 @@ export const App: React.FC = () => {
         </div>
         <div className="flex items-center gap-4">
           <span className="hidden sm:inline text-slate-500">
-            KEYS: [1-8] NAV // [ [ ] SIDEBAR // [CTRL+K] CMD
+            KEYS: [0] HOME // [1-8] NAV // [ [ ] SIDEBAR // [CTRL+K] CMD
           </span>
           <span className="text-slate-300">{utcClock}</span>
         </div>

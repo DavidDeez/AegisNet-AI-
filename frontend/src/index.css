@@ -446,6 +446,76 @@ main .bg-\[\#0d1117\]:hover,
   animation: glitch 5s infinite;
 }
 
+/* GradeGuide Home Page Role Cards & Handwriting Footer */
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+@media (max-width: 720px) {
+  .role-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.role-card {
+  padding: 26px;
+  border-radius: 6px;
+  border: 1px solid #30363d;
+  background: rgba(22, 27, 34, 0.82);
+  cursor: pointer;
+  transition:
+    border-color 0.22s ease,
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.role-card:hover {
+  border-color: rgba(121, 192, 255, 0.65);
+  transform: translateY(-4px);
+  box-shadow: 0 0 22px rgba(121, 192, 255, 0.16);
+}
+
+@keyframes blockWrite {
+  0% { width: 0; }
+  100% { width: 32ch; }
+}
+
+@keyframes blinkBlockCursor {
+  0%, 100% { border-color: transparent; }
+  50% { border-color: var(--text-muted); }
+}
+
+.animated-handwriting {
+  display: inline-block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  border-right: 3px solid transparent;
+  animation: blockWrite 3s steps(32) forwards, blinkBlockCursor 0.7s step-end 5;
+  width: 32ch;
+}
+
+.single-line-pipeline {
+  white-space: nowrap !important;
+  display: inline-block;
+  max-width: 100%;
+}
+
 /* Interactive Table Row Sweep */
 tbody tr {
   position: relative;
