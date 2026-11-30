@@ -182,7 +182,7 @@ export const EventExplorerScreen: React.FC<Props> = ({
   return (
     <div className="space-y-4">
       {/* Query & Filter Bar */}
-      <div className="bg-[#0d1117] border border-white/10 rounded p-3 flex flex-wrap items-center gap-2.5 font-mono">
+      <div className="bg-[#0d1117] border border-white/10 rounded p-2.5 sm:p-3 flex flex-wrap items-center gap-2 font-mono">
         <span className="text-[11px] text-slate-400 mr-1">
           QUERY [{total}]
         </span>
@@ -192,9 +192,9 @@ export const EventExplorerScreen: React.FC<Props> = ({
             e.preventDefault();
             fetchEvents();
           }}
-          className="flex items-center bg-[#090c10] border border-white/10 rounded-[2px] px-2.5 py-1 w-56"
+          className="flex items-center bg-[#090c10] border border-white/10 rounded-[2px] px-2.5 py-1.5 w-full sm:w-56"
         >
-          <Search className="w-3 h-3 text-slate-500 mr-2" />
+          <Search className="w-3 h-3 text-slate-500 mr-2 shrink-0" />
           <input
             type="text"
             placeholder="event_uid, ip, signature..."
@@ -207,7 +207,7 @@ export const EventExplorerScreen: React.FC<Props> = ({
         <select
           value={triageFilter}
           onChange={(e) => setTriageFilter(e.target.value)}
-          className="bg-[#090c10] border border-white/10 rounded-[2px] px-2 py-1 text-xs text-slate-200"
+          className="flex-1 sm:flex-none bg-[#090c10] border border-white/10 rounded-[2px] px-2 py-1 text-xs text-slate-200"
         >
           <option value="ALL">TRIAGE: ALL</option>
           <option value="KNOWN_ATTACK">KNOWN_ATTACK</option>
@@ -219,7 +219,7 @@ export const EventExplorerScreen: React.FC<Props> = ({
         <select
           value={severityFilter}
           onChange={(e) => setSeverityFilter(e.target.value)}
-          className="bg-[#090c10] border border-white/10 rounded-[2px] px-2 py-1 text-xs text-slate-200"
+          className="flex-1 sm:flex-none bg-[#090c10] border border-white/10 rounded-[2px] px-2 py-1 text-xs text-slate-200"
         >
           <option value="ALL">SEV: ALL</option>
           <option value="CRITICAL">CRITICAL</option>
@@ -232,7 +232,7 @@ export const EventExplorerScreen: React.FC<Props> = ({
         <select
           value={reviewFilter}
           onChange={(e) => setReviewFilter(e.target.value)}
-          className="bg-[#090c10] border border-white/10 rounded-[2px] px-2 py-1 text-xs text-slate-200"
+          className="flex-1 sm:flex-none bg-[#090c10] border border-white/10 rounded-[2px] px-2 py-1 text-xs text-slate-200"
         >
           <option value="ALL">STATUS: ALL</option>
           <option value="UNREVIEWED">UNREVIEWED</option>
@@ -251,20 +251,20 @@ export const EventExplorerScreen: React.FC<Props> = ({
           IF_OUTLIERS_ONLY
         </label>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="w-full sm:w-auto sm:ml-auto flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={handleEscalateAllCritical}
             disabled={bulkBusy}
-            className="px-2.5 py-1 text-[11px] rounded-[2px] bg-[#090c10] text-amber-200 border border-white/10 hover:border-amber-400/40 transition"
+            className="px-2.5 py-1 text-[10px] sm:text-[11px] rounded-[2px] bg-[#090c10] text-amber-200 border border-white/10 hover:border-amber-400/40 transition truncate"
           >
-            ESCALATE_UNREVIEWED_CRIT
+            ESCALATE_CRIT
           </button>
 
           <a
             href={aegisApi.getExportCsvUrl(triageFilter, severityFilter)}
             download="aegisnet_forensic_events.csv"
-            className="px-2.5 py-1 text-[11px] rounded-[2px] bg-[#090c10] text-slate-200 border border-white/10 hover:border-white/30 inline-flex items-center gap-1.5 transition"
+            className="px-2.5 py-1 text-[10px] sm:text-[11px] rounded-[2px] bg-[#090c10] text-slate-200 border border-white/10 hover:border-white/30 inline-flex items-center gap-1.5 transition shrink-0"
           >
             <Download className="w-3 h-3" />
             CSV
@@ -321,8 +321,8 @@ export const EventExplorerScreen: React.FC<Props> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left Table (7 cols) */}
         <div className="lg:col-span-7 bg-[#0d1117] border border-white/10 rounded overflow-hidden">
-          <div className="max-h-[720px] overflow-y-auto">
-            <table className="w-full text-left border-collapse text-xs font-mono">
+          <div className="max-h-[460px] lg:max-h-[720px] overflow-x-auto overflow-y-auto">
+            <table className="w-full min-w-[600px] text-left border-collapse text-xs font-mono">
               <thead className="bg-[#090c10] sticky top-0 z-10">
                 <tr className="border-b border-white/10 text-[10px] text-slate-400">
                   <th className="py-2 pl-3 pr-1 w-7">

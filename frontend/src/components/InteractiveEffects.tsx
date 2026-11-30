@@ -780,7 +780,7 @@ export const FlowHoverHud: React.FC<{
       style={{
         transform: `translate3d(${left}px, ${top}px, 0)`,
       }}
-      className="fixed top-0 left-0 z-50 w-80 pointer-events-none glass-modal rounded-[6px] p-3.5 space-y-2.5 text-[11px] font-mono transition-transform duration-75 ease-out"
+      className="hidden md:block fixed top-0 left-0 z-50 w-80 pointer-events-none glass-modal rounded-[6px] p-3.5 space-y-2.5 text-[11px] font-mono transition-transform duration-75 ease-out"
     >
       <div className="flex items-center justify-between border-b border-white/10 pb-2">
         <span className="text-[#79c0ff] font-semibold">{event.event_uid}</span>

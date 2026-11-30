@@ -242,11 +242,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   ];
 
   return (
-    <div className="min-h-full w-full flex flex-col items-center justify-between px-4 py-5 relative select-none">
+    <div className="min-h-full w-full flex flex-col items-center justify-between px-3 py-3 sm:px-4 sm:py-5 relative select-none">
       {/* Top Bar: Clean AegisNet Logo (Left) + Operational Console Button (Right — Shakes Log In Portal in Red) */}
-      <div className="w-full max-w-[860px] flex flex-wrap items-center justify-between gap-3">
+      <div className="w-full max-w-[860px] flex items-center justify-between gap-2">
         <div className="flex items-center">
-          <AegisLogo size={36} />
+          <AegisLogo size={32} />
         </div>
 
         {/* Right-Side Operational Console Button -> Shakes Log In Portal in Red to Notify Authentication Required */}
@@ -255,43 +255,43 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onClick={() =>
               triggerRedPortalAlert('overview', 'Operational Console')
             }
-            className="px-3.5 py-1.5 rounded-[6px] bg-[#f0f6fc] hover:bg-[#c9d1d9] text-[#0d1117] font-heading font-semibold text-xs inline-flex items-center gap-1.5 transition shadow-[0_0_16px_rgba(121,192,255,0.22)]"
+            className="px-2.5 sm:px-3.5 py-1.5 rounded-[6px] bg-[#f0f6fc] hover:bg-[#c9d1d9] text-[#0d1117] font-heading font-semibold text-[11px] sm:text-xs inline-flex items-center gap-1 sm:gap-1.5 transition shadow-[0_0_16px_rgba(121,192,255,0.22)]"
             title="Authenticate via the SOC Log In Access Portal to enter Operational Console"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#0d1117]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#0d1117] shrink-0" />
             <span>Operational Console</span>
-            <ChevronRight className="w-3.5 h-3.5" />
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
           </MagneticButton>
         </div>
       </div>
 
       {/* Center Section: Hero + Fingerprint Biometric Log In Access Portal + Direct Console Module Directory Down Below */}
-      <div className="w-full max-w-[860px] mx-auto flex flex-col items-center text-center my-3 space-y-5">
+      <div className="w-full max-w-[860px] mx-auto flex flex-col items-center text-center my-2 sm:my-3 space-y-3.5 sm:space-y-5">
         {/* Hero Title & Single-Line Pipeline Subtitle */}
         <div className="flex flex-col items-center w-full">
           <h1
             className="brand-title glitch-title font-bold text-[#f0f6fc]"
             style={{
-              fontSize: 'clamp(1.85rem, 4.5vw, 2.45rem)',
+              fontSize: 'clamp(1.5rem, 4.8vw, 2.45rem)',
               letterSpacing: '2px',
             }}
           >
             AEGISNET.ai
           </h1>
 
-          {/* Always fits on a single line at all times and pages */}
-          <div className="w-full overflow-x-auto no-scrollbar flex justify-center mt-1 px-2">
+          {/* Always fits on a single line at all times and pages (scales cleanly to 8.5px on 360px phone screens) */}
+          <div className="w-full overflow-hidden flex justify-center mt-0.5 px-1">
             <TypewriterText
               text="Calibrated RF + Isolation Forest Open-Set Triage + TreeSHAP"
               delay={32}
-              className="single-line-pipeline holographic-text font-mono font-bold uppercase tracking-wider text-xs sm:text-sm"
+              className="single-line-pipeline holographic-text font-mono font-bold uppercase tracking-tight sm:tracking-wider text-[8.3px] sm:text-xs md:text-sm"
             />
           </div>
         </div>
 
         {/* Log In Access Portal with Fingerprint Flaticon Leading to Operational Console */}
         <div
-          className={`w-full max-w-[620px] mx-auto rounded-[8px] border bg-[#161b22]/90 p-5 sm:p-6 shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-all ${
+          className={`w-full max-w-[620px] mx-auto rounded-[8px] border bg-[#161b22]/90 p-3.5 sm:p-6 shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-all ${
             portalShake
               ? 'portal-red-shake'
               : portalAlertMsg
@@ -300,42 +300,49 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           }`}
         >
           {portalAlertMsg && (
-            <div className="mb-3.5 px-3 py-2 rounded-[5px] bg-[#f85149]/15 border border-[#f85149]/60 flex items-center gap-2 text-left text-[11px] font-mono text-[#ff7b72]">
+            <div className="mb-3 px-2.5 py-2 rounded-[5px] bg-[#f85149]/15 border border-[#f85149]/60 flex items-center gap-2 text-left text-[10.5px] sm:text-[11px] font-mono text-[#ff7b72]">
               <AlertTriangle className="w-4 h-4 text-[#f85149] shrink-0" />
               <span>{portalAlertMsg}</span>
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row items-center gap-5 text-left">
+          <div className="flex flex-col sm:flex-row items-center gap-3.5 sm:gap-5 text-left">
             {/* Interactive Fingerprint Flaticon Biometric Scanner Pad */}
             <button
               type="button"
               onClick={() => triggerPortalLogin()}
-              className="group flex flex-col items-center gap-2 shrink-0 cursor-pointer focus:outline-none"
+              className="group flex flex-row sm:flex-col items-center gap-3 sm:gap-2 shrink-0 cursor-pointer focus:outline-none w-full sm:w-auto justify-center bg-[#0d1117]/60 sm:bg-transparent p-2 sm:p-0 rounded-lg border border-white/5 sm:border-none"
               title="Click Fingerprint Scanner to Authenticate & Enter Operational Console"
             >
-              <FingerprintFlaticon
-                scanning={bioScanning}
-                verified={bioVerified}
-                alertShake={portalShake}
-              />
-              <span
-                className={`text-[10px] font-mono tracking-wider uppercase px-2 py-0.5 rounded border ${
-                  portalShake
-                    ? 'bg-[#f85149]/20 text-[#ff7b72] border-[#f85149]'
-                    : bioVerified
-                    ? 'bg-[#2ea043]/20 text-[#56d364] border-[#2ea043]/40'
+              <div className="scale-90 sm:scale-100">
+                <FingerprintFlaticon
+                  scanning={bioScanning}
+                  verified={bioVerified}
+                  alertShake={portalShake}
+                />
+              </div>
+              <div className="flex flex-col items-start sm:items-center">
+                <span
+                  className={`text-[10px] font-mono tracking-wider uppercase px-2 py-0.5 rounded border ${
+                    portalShake
+                      ? 'bg-[#f85149]/20 text-[#ff7b72] border-[#f85149]'
+                      : bioVerified
+                      ? 'bg-[#2ea043]/20 text-[#56d364] border-[#2ea043]/40'
+                      : bioScanning
+                      ? 'bg-[#388bfd]/20 text-[#79c0ff] border-[#388bfd]/40'
+                      : 'bg-[#0d1117] text-[#8b949e] border-[#30363d] group-hover:text-[#79c0ff] group-hover:border-[#79c0ff]/50'
+                  }`}
+                >
+                  {bioVerified
+                    ? 'ACCESS GRANTED'
                     : bioScanning
-                    ? 'bg-[#388bfd]/20 text-[#79c0ff] border-[#388bfd]/40'
-                    : 'bg-[#0d1117] text-[#8b949e] border-[#30363d] group-hover:text-[#79c0ff] group-hover:border-[#79c0ff]/50'
-                }`}
-              >
-                {bioVerified
-                  ? 'ACCESS GRANTED'
-                  : bioScanning
-                  ? 'SCANNING...'
-                  : 'TAP FINGERPRINT'}
-              </span>
+                    ? 'SCANNING...'
+                    : 'TAP FINGERPRINT'}
+                </span>
+                <span className="text-[10px] text-[#8b949e] sm:hidden mt-1">
+                  Tap biometric pad for instant entry
+                </span>
+              </div>
             </button>
 
             {/* Right Column: SOC Log In Access Portal Form Leading to Operational Console */}

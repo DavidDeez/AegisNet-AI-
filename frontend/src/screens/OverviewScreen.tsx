@@ -88,25 +88,25 @@ export const OverviewScreen: React.FC<Props> = ({
         y={cursorPos.y}
       />
 
-      {/* Unified Horizontal Telemetry Ledger */}
+      {/* Unified Horizontal Telemetry Ledger (Compact 2-Column Grid on Mobile, 5-Column on Desktop) */}
       <div className="bg-[#0d1117] border border-white/10 rounded overflow-hidden">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.07]">
+        <div className="grid grid-cols-2 lg:grid-cols-5 divide-y divide-x divide-white/[0.07]">
           <div
             onMouseEnter={() => setHighlightedSegment('ALL')}
             onMouseLeave={() => setHighlightedSegment(null)}
             onClick={() => setSubTab('stream')}
-            className="p-4 space-y-1 interactive-ledger-cell cursor-pointer"
+            className="p-2.5 sm:p-4 space-y-1 interactive-ledger-cell cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 tracking-wider">
-              <span>01 // INGESTED FLOWS</span>
+            <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-mono text-slate-400 tracking-wider">
+              <span className="truncate">01 // INGESTED</span>
               <span className="text-slate-500">TOTAL</span>
             </div>
             <div className="flex items-baseline justify-between pt-0.5">
-              <span className="text-2xl font-mono font-semibold text-white">
+              <span className="text-lg sm:text-2xl font-mono font-semibold text-white">
                 <AnimatedMetric value={data.total_events} />
               </span>
-              <span className="text-[11px] font-mono text-amber-300/90">
-                <AnimatedMetric value={data.pending_triage} suffix=" queued" />
+              <span className="text-[10px] sm:text-[11px] font-mono text-amber-300/90">
+                <AnimatedMetric value={data.pending_triage} suffix=" q" />
               </span>
             </div>
           </div>
@@ -115,19 +115,19 @@ export const OverviewScreen: React.FC<Props> = ({
             onMouseEnter={() => setHighlightedSegment('KNOWN_ATTACK')}
             onMouseLeave={() => setHighlightedSegment(null)}
             onClick={() => setSubTab('ledger')}
-            className="p-4 space-y-1 interactive-ledger-cell cursor-pointer"
+            className="p-2.5 sm:p-4 space-y-1 interactive-ledger-cell cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 tracking-wider">
-              <span>02 // KNOWN SIGNATURES</span>
+            <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-mono text-slate-400 tracking-wider">
+              <span className="truncate">02 // SIGNATURES</span>
               <span className="text-red-400 font-semibold">
                 <AnimatedMetric value={knownPct} decimals={1} suffix="%" />
               </span>
             </div>
             <div className="flex items-baseline justify-between pt-0.5">
-              <span className="text-2xl font-mono font-semibold text-red-300">
+              <span className="text-lg sm:text-2xl font-mono font-semibold text-red-300">
                 <AnimatedMetric value={data.known_attacks} />
               </span>
-              <span className="text-[11px] font-mono text-slate-400">
+              <span className="text-[10px] sm:text-[11px] font-mono text-slate-400">
                 P̄={(data.avg_confidence * 100).toFixed(1)}%
               </span>
             </div>
@@ -137,20 +137,20 @@ export const OverviewScreen: React.FC<Props> = ({
             onMouseEnter={() => setHighlightedSegment('ANOMALOUS_UNKNOWN')}
             onMouseLeave={() => setHighlightedSegment(null)}
             onClick={() => onNavigate('threat-intel')}
-            className="p-4 space-y-1 interactive-ledger-cell cursor-pointer"
+            className="p-2.5 sm:p-4 space-y-1 interactive-ledger-cell cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 tracking-wider">
-              <span>03 // OPEN-SET ANOMALIES</span>
+            <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-mono text-slate-400 tracking-wider">
+              <span className="truncate">03 // ANOMALIES</span>
               <span className="text-amber-300 font-semibold">
                 <AnimatedMetric value={anomPct} decimals={1} suffix="%" />
               </span>
             </div>
             <div className="flex items-baseline justify-between pt-0.5">
-              <span className="text-2xl font-mono font-semibold text-amber-200">
+              <span className="text-lg sm:text-2xl font-mono font-semibold text-amber-200">
                 <AnimatedMetric value={data.anomalous_unknown} />
               </span>
-              <span className="text-[11px] font-mono text-slate-400">
-                IF ≥ p95.0
+              <span className="text-[10px] sm:text-[11px] font-mono text-slate-400">
+                IF ≥ p95
               </span>
             </div>
           </div>
@@ -159,20 +159,20 @@ export const OverviewScreen: React.FC<Props> = ({
             onMouseEnter={() => setHighlightedSegment('UNCERTAIN')}
             onMouseLeave={() => setHighlightedSegment(null)}
             onClick={() => onNavigate('threat-intel')}
-            className="p-4 space-y-1 interactive-ledger-cell cursor-pointer"
+            className="p-2.5 sm:p-4 space-y-1 interactive-ledger-cell cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 tracking-wider">
-              <span>04 // HIGH-ENTROPY QUEUE</span>
+            <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-mono text-slate-400 tracking-wider">
+              <span className="truncate">04 // ENTROPY</span>
               <span className="text-sky-300 font-semibold">
                 <AnimatedMetric value={uncPct} decimals={1} suffix="%" />
               </span>
             </div>
             <div className="flex items-baseline justify-between pt-0.5">
-              <span className="text-2xl font-mono font-semibold text-sky-200">
+              <span className="text-lg sm:text-2xl font-mono font-semibold text-sky-200">
                 <AnimatedMetric value={data.uncertain_events} />
               </span>
-              <span className="text-[11px] font-mono text-slate-400">
-                H̄={data.avg_entropy.toFixed(3)}
+              <span className="text-[10px] sm:text-[11px] font-mono text-slate-400">
+                H̄={data.avg_entropy.toFixed(2)}
               </span>
             </div>
           </div>
@@ -180,19 +180,19 @@ export const OverviewScreen: React.FC<Props> = ({
           <div
             onMouseEnter={() => setHighlightedSegment('BENIGN')}
             onMouseLeave={() => setHighlightedSegment(null)}
-            className="p-4 space-y-1 interactive-ledger-cell"
+            className="col-span-2 lg:col-span-1 p-2.5 sm:p-4 space-y-1 interactive-ledger-cell"
           >
-            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 tracking-wider">
+            <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-mono text-slate-400 tracking-wider">
               <span>05 // BASELINE BENIGN</span>
               <span className="text-emerald-400 font-semibold">
                 <AnimatedMetric value={benignPct} decimals={1} suffix="%" />
               </span>
             </div>
             <div className="flex items-baseline justify-between pt-0.5">
-              <span className="text-2xl font-mono font-semibold text-emerald-300">
+              <span className="text-lg sm:text-2xl font-mono font-semibold text-emerald-300">
                 <AnimatedMetric value={data.benign_events} />
               </span>
-              <span className="text-[11px] font-mono text-slate-400">
+              <span className="text-[10px] sm:text-[11px] font-mono text-slate-400">
                 NOMINAL
               </span>
             </div>

@@ -353,8 +353,10 @@ export const App: React.FC = () => {
     );
   });
 
+  const isCompactSidebar = sidebarCollapsed && !mobileMenuOpen;
+
   return (
-    <div className="h-screen w-screen overflow-hidden text-[#c9d1d9] flex flex-col relative">
+    <div className="h-[100dvh] w-screen overflow-hidden text-[#c9d1d9] flex flex-col relative">
       {/* GradeGuide Electron Canvas + Blueprint Grid + Sentinel Flyer + Live Terminal */}
       <ElectronCanvasBackground />
       <div className="blueprint-grid" />
@@ -387,31 +389,41 @@ export const App: React.FC = () => {
 
           {/* Collapsible & Mobile-Responsive Left SOC Sidebar */}
           <aside
-            className={`fixed inset-y-0 left-0 z-40 w-60 transform transition-all duration-300 ease-out md:static md:translate-x-0 ${
+            className={`fixed inset-y-0 left-0 z-40 w-64 transform transition-all duration-300 ease-out md:static md:translate-x-0 ${
               mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
             } ${
               sidebarCollapsed ? 'md:w-[68px]' : 'md:w-60'
             } h-full bg-[#0d1117] border-r border-white/[0.08] flex flex-col justify-start shrink-0 select-none overflow-hidden`}
           >
-            <div className="flex flex-col min-h-0">
-              {/* Custom Vector AegisNet Crest (Clicks to Home Page) */}
+            <div className="flex flex-col min-h-0 h-full">
+              {/* Custom Vector AegisNet Crest (Clicks to Home Page) + Mobile Close Button */}
               <div
                 className={`h-14 px-3.5 border-b border-white/[0.08] flex items-center ${
-                  sidebarCollapsed ? 'justify-center' : 'justify-start'
+                  isCompactSidebar ? 'justify-center' : 'justify-between'
                 } shrink-0`}
               >
                 <div
                   onClick={() => navigateTo('home')}
                   className="cursor-pointer"
-                  title="Return to AegisNet Home Page [0]"
+                  title="Return to AegisNet Home Page"
                 >
-                  <AegisLogo collapsed={sidebarCollapsed} size={34} />
+                  <AegisLogo collapsed={isCompactSidebar} size={34} />
                 </div>
+
+                {mobileMenuOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="md:hidden p-1.5 rounded bg-white/5 text-slate-300 hover:text-white"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               <nav
-                className={`px-2 py-2 space-y-3 overflow-y-auto ${
-                  sidebarCollapsed ? 'mt-1' : ''
+                className={`px-2 py-2 space-y-3 overflow-y-auto flex-1 ${
+                  isCompactSidebar ? 'mt-1' : ''
                 }`}
               >
                 {/* Home Page Link (No number on Home Page) */}
@@ -420,7 +432,7 @@ export const App: React.FC = () => {
                     onClick={() => navigateTo('home')}
                     title="Home Page"
                     className={`w-full relative flex items-center ${
-                      sidebarCollapsed
+                      isCompactSidebar
                         ? 'justify-center py-2.5 px-0'
                         : 'justify-between px-3 py-2'
                     } rounded-[3px] text-xs font-mono transition-all ${
@@ -431,14 +443,14 @@ export const App: React.FC = () => {
                   >
                     <span className="flex items-center gap-2.5">
                       <Home className="w-4 h-4 shrink-0 text-slate-400" />
-                      {!sidebarCollapsed && <span className="truncate">Home Page</span>}
+                      {!isCompactSidebar && <span className="truncate">Home Page</span>}
                     </span>
                   </button>
                 </div>
 
                 {/* Section 1: OPERATIONAL */}
                 <div className="space-y-1">
-                  {!sidebarCollapsed ? (
+                  {!isCompactSidebar ? (
                     <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-mono font-semibold text-[#56d364] tracking-wider flex items-center justify-between border-t border-white/[0.06]">
                       <span>OPERATIONAL</span>
                       <span className="text-slate-600">SOC</span>
@@ -461,7 +473,7 @@ export const App: React.FC = () => {
                         onClick={() => navigateTo(item.id)}
                         title={`${item.label} [${item.key}]`}
                         className={`w-full relative flex items-center ${
-                          sidebarCollapsed
+                          isCompactSidebar
                             ? 'justify-center py-2.5 px-0'
                             : 'justify-between px-3 py-2'
                         } rounded-[3px] text-xs font-mono transition-all ${
@@ -476,12 +488,12 @@ export const App: React.FC = () => {
                               isActive ? 'text-[#56d364]' : 'text-slate-400'
                             }`}
                           />
-                          {!sidebarCollapsed && (
+                          {!isCompactSidebar && (
                             <span className="truncate">{item.label}</span>
                           )}
                         </span>
 
-                        {!sidebarCollapsed ? (
+                        {!isCompactSidebar ? (
                           <span className="flex items-center gap-1.5">
                             {hasBadge && (
                               <span className="px-1.5 py-0.2 text-[10px] font-mono rounded-[2px] bg-red-500/20 text-red-300 border border-red-500/35">
@@ -504,7 +516,7 @@ export const App: React.FC = () => {
 
                 {/* Section 2: DETECTION */}
                 <div className="space-y-1">
-                  {!sidebarCollapsed ? (
+                  {!isCompactSidebar ? (
                     <div className="px-2.5 pt-2 pb-0.5 text-[10px] font-mono font-semibold text-[#79c0ff] tracking-wider flex items-center justify-between border-t border-white/[0.06]">
                       <span>DETECTION</span>
                       <span className="text-slate-600">AI / XAI</span>
@@ -523,7 +535,7 @@ export const App: React.FC = () => {
                         onClick={() => navigateTo(item.id)}
                         title={`${item.label} [${item.key}]`}
                         className={`w-full relative flex items-center ${
-                          sidebarCollapsed
+                          isCompactSidebar
                             ? 'justify-center py-2.5 px-0'
                             : 'justify-between px-3 py-2'
                         } rounded-[3px] text-xs font-mono transition-all ${
@@ -538,12 +550,12 @@ export const App: React.FC = () => {
                               isActive ? 'text-sky-300' : 'text-slate-400'
                             }`}
                           />
-                          {!sidebarCollapsed && (
+                          {!isCompactSidebar && (
                             <span className="truncate">{item.label}</span>
                           )}
                         </span>
 
-                        {!sidebarCollapsed && (
+                        {!isCompactSidebar && (
                           <span className="text-[10px] text-slate-600">
                             [{item.key}]
                           </span>
@@ -555,7 +567,7 @@ export const App: React.FC = () => {
 
                 {/* Section 3: HOW TO USE */}
                 <div className="space-y-1">
-                  {!sidebarCollapsed ? (
+                  {!isCompactSidebar ? (
                     <div className="px-2.5 pt-2 pb-0.5 text-[10px] font-mono font-semibold text-[#d2a8ff] tracking-wider flex items-center justify-between border-t border-white/[0.06]">
                       <span>HOW TO USE</span>
                       <span className="text-slate-600">GUIDE</span>
@@ -574,7 +586,7 @@ export const App: React.FC = () => {
                         onClick={() => navigateTo(item.id)}
                         title={`${item.label} [${item.key}]`}
                         className={`w-full relative flex items-center ${
-                          sidebarCollapsed
+                          isCompactSidebar
                             ? 'justify-center py-2.5 px-0'
                             : 'justify-between px-3 py-2'
                         } rounded-[3px] text-xs font-mono transition-all ${
@@ -589,12 +601,12 @@ export const App: React.FC = () => {
                               isActive ? 'text-[#d2a8ff]' : 'text-slate-400'
                             }`}
                           />
-                          {!sidebarCollapsed && (
+                          {!isCompactSidebar && (
                             <span className="truncate">{item.label}</span>
                           )}
                         </span>
 
-                        {!sidebarCollapsed && (
+                        {!isCompactSidebar && (
                           <span className="text-[10px] text-slate-600">
                             [{item.key}]
                           </span>
@@ -609,109 +621,126 @@ export const App: React.FC = () => {
 
           {/* Right Column: Fixed Top Bar + Independently Scrollable Main Viewport */}
           <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-            {/* Locked Top Console Bar (Single Sidebar Button + Always-Visible Back Button + Single-Line Pipeline Text) */}
-            <header className="h-14 bg-[#0d1117] border-b border-white/[0.08] px-2.5 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-20">
-              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 font-mono">
-                {/* 1 Single Sidebar Toggle Button (Opens Drawer on Mobile, Toggles Width on Desktop) */}
-                <button
-                  onClick={toggleSidebar}
-                  className="p-1.5 rounded-[4px] bg-[#090c10] border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition shrink-0"
-                  title={
-                    sidebarCollapsed
-                      ? 'Expand Sidebar ([ or Ctrl+B)'
-                      : 'Collapse Sidebar ([ or Ctrl+B)'
-                  }
-                >
-                  {sidebarCollapsed && !mobileMenuOpen ? (
-                    <PanelLeftOpen className="w-3.5 h-3.5 text-sky-400" />
-                  ) : (
-                    <PanelLeftClose className="w-3.5 h-3.5 text-slate-400" />
-                  )}
-                </button>
+            {/* Responsive Top Console Bar (2-Row on Mobile so Pipeline Subtitle Fits on 1 Full Line, 1-Row on Desktop) */}
+            <header className="bg-[#0d1117] border-b border-white/[0.08] px-2.5 py-2 md:py-0 md:h-14 sm:px-4 flex flex-col justify-center gap-1 md:flex-row md:items-center md:justify-between shrink-0 z-20">
+              <div className="flex items-center justify-between gap-2 w-full md:w-auto min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 font-mono">
+                  {/* 1 Single Sidebar Toggle Button (Opens Drawer on Mobile, Toggles Width on Desktop) */}
+                  <button
+                    onClick={toggleSidebar}
+                    className="p-1.5 rounded-[4px] bg-[#090c10] border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition shrink-0"
+                    title={
+                      sidebarCollapsed
+                        ? 'Expand Sidebar ([ or Ctrl+B)'
+                        : 'Collapse Sidebar ([ or Ctrl+B)'
+                    }
+                  >
+                    {sidebarCollapsed && !mobileMenuOpen ? (
+                      <PanelLeftOpen className="w-3.5 h-3.5 text-sky-400" />
+                    ) : (
+                      <PanelLeftClose className="w-3.5 h-3.5 text-slate-400" />
+                    )}
+                  </button>
 
-                {/* Always-Visible Back Button */}
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="px-2.5 py-1 rounded-[4px] bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] hover:border-[#79c0ff] text-[11px] font-mono text-[#c9d1d9] hover:text-white inline-flex items-center gap-1.5 transition shrink-0"
-                  title="Go Back to Previous Page"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5 text-[#79c0ff]" />
-                  <span>Back</span>
-                </button>
+                  {/* Always-Visible Back Button */}
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="px-2 py-1 rounded-[4px] bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] hover:border-[#79c0ff] text-[11px] font-mono text-[#c9d1d9] hover:text-white inline-flex items-center gap-1 transition shrink-0"
+                    title="Go Back to Previous Page"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5 text-[#79c0ff]" />
+                    <span>Back</span>
+                  </button>
 
-                <div className="flex items-center gap-2 min-w-0 overflow-hidden">
-                  <h1 className="text-xs sm:text-sm font-heading font-bold holographic-text uppercase tracking-wide whitespace-nowrap shrink-0">
-                    {NAV_ITEMS.find((n) => n.id === activeTab)?.label}
-                  </h1>
-                  <span className="single-line-pipeline text-[10px] sm:text-[11px] font-mono text-[#8b949e] whitespace-nowrap overflow-hidden text-ellipsis">
-                    //{' '}
-                    <TypewriterText
-                      text="Calibrated RF + Isolation Forest Open-Set Triage + TreeSHAP"
-                      delay={28}
-                      className="single-line-pipeline whitespace-nowrap"
+                  <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+                    <h1 className="text-xs sm:text-sm font-heading font-bold holographic-text uppercase tracking-wide whitespace-nowrap truncate">
+                      {NAV_ITEMS.find((n) => n.id === activeTab)?.label}
+                    </h1>
+                    {/* Desktop Inline Single-Line Pipeline Text */}
+                    <span className="hidden md:inline-block single-line-pipeline text-[10px] lg:text-[11px] font-mono text-[#8b949e] whitespace-nowrap overflow-hidden text-ellipsis">
+                      //{' '}
+                      <TypewriterText
+                        text="Calibrated RF + Isolation Forest Open-Set Triage + TreeSHAP"
+                        delay={28}
+                        className="single-line-pipeline whitespace-nowrap"
+                      />
+                    </span>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  {/* Command Palette Trigger */}
+                  <MagneticButton
+                    onClick={() => setCmdOpen(true)}
+                    className="px-2 sm:px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] inline-flex items-center gap-1.5 transition"
+                    title="Open Command Palette (Ctrl+K)"
+                  >
+                    <Search className="w-3.5 h-3.5 text-[#79c0ff]" />
+                    <span className="hidden lg:inline">Search / Command</span>
+                    <kbd className="hidden sm:inline px-1 py-0.2 text-[9px] rounded-[3px] bg-[#0d1117] text-[#8b949e] border border-[#30363d]">
+                      Ctrl+K
+                    </kbd>
+                  </MagneticButton>
+
+                  {/* Live Benchmark Replay Stream Toggle */}
+                  <MagneticButton
+                    onClick={() => setLiveReplayActive((prev) => !prev)}
+                    className={`px-2 sm:px-2.5 py-1.5 rounded-[6px] text-[11px] font-mono border inline-flex items-center gap-1.5 transition ${
+                      liveReplayActive
+                        ? 'bg-[#2ea043]/20 text-[#56d364] border-[#2ea043]'
+                        : 'bg-[#21262d] text-[#c9d1d9] border-[#30363d] hover:border-[#8b949e]'
+                    }`}
+                    title="Toggle Live Benchmark Replay Stream"
+                  >
+                    <Radio
+                      className={`w-3.5 h-3.5 ${
+                        liveReplayActive
+                          ? 'text-[#56d364] animate-pulse'
+                          : 'text-[#8b949e]'
+                      }`}
                     />
-                  </span>
+                    <span className="hidden sm:inline">
+                      {liveReplayActive ? 'STREAM: ACTIVE' : 'REPLAY STREAM'}
+                    </span>
+                  </MagneticButton>
+
+                  {/* Export CSV */}
+                  <a
+                    href={aegisApi.getExportCsvUrl()}
+                    download="aegisnet_forensic_events.csv"
+                    className="px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] hidden xl:inline-flex items-center gap-1.5 transition"
+                  >
+                    <Download className="w-3 h-3 text-[#79c0ff]" />
+                    <span>EXPORT CSV</span>
+                  </a>
+
+                  {/* Refresh */}
+                  <MagneticButton
+                    onClick={refreshCoreData}
+                    className="px-2 sm:px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] inline-flex items-center gap-1.5 transition"
+                    title="Sync Telemetry"
+                  >
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${
+                        loading ? 'animate-spin text-[#79c0ff]' : ''
+                      }`}
+                    />
+                    <span className="hidden md:inline">SYNC</span>
+                  </MagneticButton>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                {/* Command Palette Trigger */}
-                <MagneticButton
-                  onClick={() => setCmdOpen(true)}
-                  className="px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] inline-flex items-center gap-2 transition"
-                  title="Open Command Palette (Ctrl+K)"
-                >
-                  <Search className="w-3 h-3 text-[#79c0ff]" />
-                  <span className="hidden lg:inline">Search / Command</span>
-                  <kbd className="px-1 py-0.2 text-[9px] rounded-[3px] bg-[#0d1117] text-[#8b949e] border border-[#30363d]">
-                    Ctrl+K
-                  </kbd>
-                </MagneticButton>
-
-                {/* Live Benchmark Replay Stream Toggle */}
-                <MagneticButton
-                  onClick={() => setLiveReplayActive((prev) => !prev)}
-                  className={`px-2.5 py-1.5 rounded-[6px] text-[11px] font-mono border inline-flex items-center gap-1.5 transition ${
-                    liveReplayActive
-                      ? 'bg-[#2ea043]/20 text-[#56d364] border-[#2ea043]'
-                      : 'bg-[#21262d] text-[#c9d1d9] border-[#30363d] hover:border-[#8b949e]'
-                  }`}
-                >
-                  <Radio
-                    className={`w-3 h-3 ${
-                      liveReplayActive
-                        ? 'text-[#56d364] animate-pulse'
-                        : 'text-[#8b949e]'
-                    }`}
+              {/* Mobile Dedicated Single-Line Pipeline Row (Fits on 1 Full Line on Mobile Phones) */}
+              <div className="md:hidden w-full overflow-hidden border-t border-white/[0.05] pt-1 flex items-center">
+                <span className="single-line-pipeline text-[8.3px] font-mono text-[#8b949e] tracking-tight whitespace-nowrap">
+                  <TypewriterText
+                    text="Calibrated RF + Isolation Forest Open-Set Triage + TreeSHAP"
+                    delay={28}
+                    className="single-line-pipeline whitespace-nowrap"
                   />
-                  <span className="hidden sm:inline">
-                    {liveReplayActive ? 'STREAM: ACTIVE' : 'REPLAY STREAM'}
-                  </span>
-                </MagneticButton>
-
-                {/* Export CSV */}
-                <a
-                  href={aegisApi.getExportCsvUrl()}
-                  download="aegisnet_forensic_events.csv"
-                  className="px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] hidden xl:inline-flex items-center gap-1.5 transition"
-                >
-                  <Download className="w-3 h-3 text-[#79c0ff]" />
-                  <span>EXPORT CSV</span>
-                </a>
-
-                {/* Refresh */}
-                <MagneticButton
-                  onClick={refreshCoreData}
-                  className="px-2.5 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] text-[11px] font-mono text-[#c9d1d9] hover:text-white hover:border-[#79c0ff] inline-flex items-center gap-1.5 transition"
-                >
-                  <RefreshCw
-                    className={`w-3 h-3 ${
-                      loading ? 'animate-spin text-[#79c0ff]' : ''
-                    }`}
-                  />
-                  <span className="hidden md:inline">SYNC</span>
-                </MagneticButton>
+                </span>
               </div>
             </header>
 
@@ -795,10 +824,49 @@ export const App: React.FC = () => {
         </div>
       )}
 
+      {/* Mobile Bottom Quick-Navigation Dock (< 768px) */}
+      {activeTab !== 'home' && (
+        <nav className="md:hidden bg-[#0d1117] border-t border-white/[0.1] px-1.5 py-1 grid grid-cols-6 gap-1 shrink-0 z-20 select-none">
+          {[
+            { id: 'home', label: 'Home', icon: Home },
+            { id: 'detection', label: '[6] Detect', icon: Radar },
+            { id: 'overview', label: '[1] Overview', icon: LayoutDashboard },
+            { id: 'events', label: '[3] Triage', icon: ListFilter },
+            { id: 'explainability', label: '[7] SHAP', icon: GitBranch },
+            { id: '__menu__', label: 'All [1-9]', icon: PanelLeftOpen },
+          ].map((m) => {
+            const Icon = m.icon;
+            const isActive = activeTab === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() =>
+                  m.id === '__menu__'
+                    ? setMobileMenuOpen((prev) => !prev)
+                    : navigateTo(m.id)
+                }
+                className={`py-1 px-0.5 rounded flex flex-col items-center justify-center gap-0.5 text-[9px] font-mono transition ${
+                  isActive
+                    ? 'bg-[#79c0ff]/15 text-[#79c0ff] font-bold'
+                    : 'text-[#8b949e] hover:text-white'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span className="truncate max-w-full">{m.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
       {/* Locked Bottom Terminal Status Bar (Only on Console Screens, Not on Home Page) */}
       {activeTab !== 'home' && (
-        <footer className="h-7 bg-[#090c10] border-t border-white/[0.08] px-4 flex items-center justify-between text-[10px] font-mono text-slate-400 select-none shrink-0 z-20">
+        <footer className="h-6 sm:h-7 bg-[#090c10] border-t border-white/[0.08] px-2.5 sm:px-4 flex items-center justify-between text-[9px] sm:text-[10px] font-mono text-slate-400 select-none shrink-0 z-20">
           <div className="flex items-center gap-4">
+            <span className="md:hidden font-extrabold text-[#f0f6fc]">
+              6 → 1 → 3 → 7 → 2 → 4 → 5 → 8
+            </span>
             <span className="hidden md:inline">
               XAI: TreeSHAP (Additive Path Decomposition)
             </span>
@@ -812,7 +880,7 @@ export const App: React.FC = () => {
             </span>
           </div>
           <div className="flex items-center gap-3 sm:gap-4">
-            <span className="hidden sm:inline text-slate-500">
+            <span className="hidden md:inline text-slate-500">
               KEYS:{' '}
               <strong className="font-extrabold text-[#f0f6fc]">
                 6 → 1 → 3 → 7 → 2 → 4 → 5 → 8
