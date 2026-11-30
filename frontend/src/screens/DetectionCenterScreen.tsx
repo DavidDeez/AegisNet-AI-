@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload, Play, Sliders, AlertCircle, FileSpreadsheet } from 'lucide-react';
+import { Upload, Play, Sliders, AlertCircle, FileSpreadsheet, Download, Zap } from 'lucide-react';
 import { aegisApi } from '../api/client';
 import type { DetectionBatchResult, NetworkEventRecord } from '../types/aegis';
 import { SeverityBadge, TriageBadge } from '../components/Badge';
@@ -232,6 +232,28 @@ export const DetectionCenterScreen: React.FC<Props> = ({
     }
   };
 
+  const handleLoadAndScoreSampleCsv = async (fileName: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const resp = await fetch(`/sample_csvs/${fileName}`);
+      if (!resp.ok) {
+        throw new Error(`Could not fetch sample CSV (${fileName})`);
+      }
+      const blob = await resp.blob();
+      const file = new File([blob], fileName, { type: 'text/csv' });
+      setSelectedFile(file);
+      const res = await aegisApi.uploadCsv(file, deduplicate);
+      setResult(res);
+      setSubTab('results');
+      onBatchAnalyzed();
+    } catch (err: any) {
+      setError(err.message || 'Failed to load sample CSV');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleRunBenchmarkSlice = async () => {
     setBusy(true);
     setError(null);
@@ -316,63 +338,148 @@ export const DetectionCenterScreen: React.FC<Props> = ({
         )}
       </div>
 
-      {/* TAB 1: CSV Capture Ingest */}
+      {/* TAB 1: CSV Capture Ingest + Direct Sample CSV Downloads */}
       {subTab === 'csv' && (
-        <form
-          onSubmit={handleUploadCsv}
-          className="max-w-xl bg-[#0d1117] border border-white/10 rounded flex flex-col justify-between"
-        >
-          <div>
-            <div className="px-5 py-3.5 border-b border-white/[0.07] flex items-center justify-between font-mono">
-              <span className="text-xs font-semibold text-slate-200">
-                INGEST // PCAP_FLOW_CSV
-              </span>
-              <Upload className="w-4 h-4 text-[#79c0ff]" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <form
+            onSubmit={handleUploadCsv}
+            className="bg-[#0d1117] border border-white/10 rounded flex flex-col justify-between"
+          >
+            <div>
+              <div className="px-5 py-3.5 border-b border-white/[0.07] flex items-center justify-between font-mono">
+                <span className="text-xs font-semibold text-slate-200">
+                  INGEST // PCAP_FLOW_CSV
+                </span>
+                <Upload className="w-4 h-4 text-[#79c0ff]" />
+              </div>
+
+              <div className="p-6 space-y-4">
+                <label className="block border border-dashed border-white/20 hover:border-[#79c0ff] rounded-[6px] p-8 text-center cursor-pointer bg-[#090c10] transition">
+                  <FileSpreadsheet className="w-7 h-7 text-[#79c0ff] mx-auto mb-2" />
+                  <span className="text-sm text-slate-100 font-mono block truncate">
+                    {selectedFile
+                      ? `${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`
+                      : 'SELECT CICFLOWMETER / NETFLOW .CSV'}
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-500 block mt-1.5">
+                    MAX 50 MB // AUTO-SANITIZES NaN & INF
+                  </span>
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    onChange={(e) =>
+                      setSelectedFile(e.target.files ? e.target.files[0] : null)
+                    }
+                    className="hidden"
+                  />
+                </label>
+
+                <label className="flex items-center gap-2 text-xs font-mono text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={deduplicate}
+                    onChange={(e) => setDeduplicate(e.target.checked)}
+                    className="rounded-[2px] border-slate-700 bg-slate-900"
+                  />
+                  DROP DUPLICATE FLOW VECTORS
+                </label>
+              </div>
             </div>
 
-            <div className="p-6 space-y-4">
-              <label className="block border border-dashed border-white/20 hover:border-[#79c0ff] rounded-[6px] p-8 text-center cursor-pointer bg-[#090c10] transition">
-                <FileSpreadsheet className="w-7 h-7 text-[#79c0ff] mx-auto mb-2" />
-                <span className="text-sm text-slate-100 font-mono block truncate">
-                  {selectedFile
-                    ? `${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`
-                    : 'SELECT CICFLOWMETER / NETFLOW .CSV'}
-                </span>
-                <span className="text-[11px] font-mono text-slate-500 block mt-1.5">
-                  MAX 50 MB // AUTO-SANITIZES NaN & INF
-                </span>
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={(e) =>
-                    setSelectedFile(e.target.files ? e.target.files[0] : null)
-                  }
-                  className="hidden"
-                />
-              </label>
+            <div className="p-6 pt-0">
+              <button
+                type="submit"
+                disabled={!selectedFile || busy}
+                className="w-full py-2.5 px-4 text-xs font-mono font-medium rounded-[6px] bg-[#21262d] text-white border border-[#30363d] hover:border-[#79c0ff] disabled:opacity-40 transition"
+              >
+                {busy ? 'RUNNING PIPELINE...' : 'EXEC // VALIDATE & SCORE CSV'}
+              </button>
+            </div>
+          </form>
 
-              <label className="flex items-center gap-2 text-xs font-mono text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={deduplicate}
-                  onChange={(e) => setDeduplicate(e.target.checked)}
-                  className="rounded-[2px] border-slate-700 bg-slate-900"
-                />
-                DROP DUPLICATE FLOW VECTORS
-              </label>
+          {/* Ready-to-Download Sample CSV Files Panel */}
+          <div className="bg-[#0d1117] border border-white/10 rounded flex flex-col justify-between">
+            <div>
+              <div className="px-5 py-3.5 border-b border-white/[0.07] flex items-center justify-between font-mono">
+                <span className="text-xs font-semibold text-slate-200">
+                  SAMPLE TEST DATASETS // DOWNLOAD OR 1-CLICK SCORE
+                </span>
+                <Download className="w-4 h-4 text-[#56d364]" />
+              </div>
+
+              <div className="p-5 space-y-2.5">
+                {[
+                  {
+                    file: '1_mixed_soc_capture_120_flows.csv',
+                    title: '1. Mixed SOC Enterprise & Attack Capture (120 Flows)',
+                    desc: 'Includes DDoS_Hulk, PortScan, SSH_Patator, Botnet, WebAttack & Benign flows.',
+                    badge: '28.5 KB',
+                  },
+                  {
+                    file: '2_unseen_mitm_and_c2_anomalies.csv',
+                    title: '2. Unseen MITM & Covert C2 Beacons (60 Flows)',
+                    desc: 'Zero-day-like flows designed to trigger Isolation Forest ANOMALOUS_UNKNOWN detections.',
+                    badge: '9.5 KB',
+                  },
+                  {
+                    file: '3_clean_enterprise_baseline.csv',
+                    title: '3. Clean Enterprise HTTPS/DNS Baseline (80 Flows)',
+                    desc: 'Normal office traffic to verify low false-positive rates.',
+                    badge: '14.5 KB',
+                  },
+                  {
+                    file: '4_my_live_windows_network_capture.csv',
+                    title: '4. Live Windows Host Socket Telemetry Capture',
+                    desc: 'Real active TCP/UDP connections captured from Windows netstat.',
+                    badge: '4.9 KB',
+                  },
+                ].map((sample) => (
+                  <div
+                    key={sample.file}
+                    className="p-3 rounded-[6px] bg-[#161b22]/85 border border-[#30363d] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-heading font-semibold text-[#f0f6fc] truncate">
+                          {sample.title}
+                        </span>
+                        <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-[#0d1117] text-[#8b949e] border border-[#30363d] shrink-0">
+                          {sample.badge}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[#8b949e] mt-0.5">
+                        {sample.desc}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <a
+                        href={`/sample_csvs/${sample.file}`}
+                        download={sample.file}
+                        className="px-2.5 py-1.5 rounded-[5px] bg-[#0d1117] hover:bg-[#21262d] border border-[#30363d] hover:border-[#79c0ff] text-[10px] font-mono text-[#79c0ff] inline-flex items-center gap-1 transition"
+                        title={`Download ${sample.file} to your device`}
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>Download</span>
+                      </a>
+
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleLoadAndScoreSampleCsv(sample.file)}
+                        className="px-2.5 py-1.5 rounded-[5px] bg-[#2ea043]/20 hover:bg-[#2ea043]/35 border border-[#2ea043]/50 text-[10px] font-mono text-[#56d364] inline-flex items-center gap-1 transition disabled:opacity-40"
+                        title={`Load and score ${sample.file} immediately`}
+                      >
+                        <Zap className="w-3 h-3" />
+                        <span>Score Now</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-
-          <div className="p-6 pt-0">
-            <button
-              type="submit"
-              disabled={!selectedFile || busy}
-              className="w-full py-2.5 px-4 text-xs font-mono font-medium rounded-[6px] bg-[#21262d] text-white border border-[#30363d] hover:border-[#79c0ff] disabled:opacity-40 transition"
-            >
-              {busy ? 'RUNNING PIPELINE...' : 'EXEC // VALIDATE & SCORE CSV'}
-            </button>
-          </div>
-        </form>
+        </div>
       )}
 
       {/* TAB 2: Holdout Benchmark Slice */}
