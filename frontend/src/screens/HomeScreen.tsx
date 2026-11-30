@@ -385,18 +385,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </div>
 
-        {/* Direct Console Module Directory Down Below (4x2 Bento Grid Aligned to 860px) */}
-        <div className="w-full max-w-[860px] pt-1">
-          <div className="flex items-center justify-between mb-2.5 px-0.5">
-            <span className="text-[10px] font-mono text-[#8b949e] uppercase tracking-widest">
+        {/* Compact Direct Console Module Directory Down Below (Aligned to 620px Portal Width) */}
+        <div className="w-full max-w-[620px] pt-1">
+          <div className="flex items-center justify-between mb-1.5 px-0.5">
+            <span className="text-[9px] font-mono text-[#8b949e] uppercase tracking-widest">
               DIRECT CONSOLE MODULE DIRECTORY (01 — 08)
             </span>
-            <span className="text-[10px] font-mono text-[#79c0ff]">
-              SHORTCUTS: KEYS [1–8]
+            <span className="text-[9px] font-mono text-[#79c0ff]">
+              KEYS [1–8]
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 w-full">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full">
             {directModules.map((mod) => {
               const Icon = mod.icon;
               return (
@@ -404,29 +404,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   key={mod.id}
                   type="button"
                   onClick={() => onNavigate(mod.id, mod.portal)}
-                  className="group p-3 rounded-[6px] bg-[#161b22]/85 hover:bg-[#21262d] border border-[#30363d] hover:border-[#79c0ff]/70 text-left flex flex-col justify-between gap-2 transition"
+                  title={`${mod.label} — ${mod.desc}`}
+                  className="group px-2.5 py-1.5 rounded-[5px] bg-[#161b22]/80 hover:bg-[#21262d] border border-[#30363d] hover:border-[#79c0ff]/70 text-left flex items-center justify-between gap-1.5 transition"
                 >
-                  <div className="flex items-center justify-between w-full">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="text-[10px] font-mono text-[#8b949e]">
-                        {mod.code}
-                      </span>
-                      <Icon className="w-3.5 h-3.5 text-[#79c0ff] group-hover:scale-110 transition-transform" />
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-[9px] font-mono text-[#8b949e] shrink-0">
+                      {mod.code}
                     </span>
-                    <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-[#0d1117] text-[#8b949e] border border-[#30363d] group-hover:text-[#c9d1d9]">
-                      {mod.badge}
+                    <Icon className="w-3 h-3 text-[#79c0ff] shrink-0 group-hover:scale-110 transition-transform" />
+                    <span className="text-[11px] font-heading font-medium text-[#c9d1d9] group-hover:text-white truncate">
+                      {mod.label}
                     </span>
                   </div>
-
-                  <div>
-                    <div className="text-xs font-heading font-semibold text-[#f0f6fc] group-hover:text-[#79c0ff] flex items-center justify-between">
-                      <span className="truncate">{mod.label}</span>
-                      <ChevronRight className="w-3 h-3 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition" />
-                    </div>
-                    <div className="text-[10px] text-[#8b949e] line-clamp-1 mt-0.5">
-                      {mod.desc}
-                    </div>
-                  </div>
+                  <ChevronRight className="w-2.5 h-2.5 text-[#8b949e] group-hover:text-[#79c0ff] shrink-0 opacity-60 group-hover:opacity-100 transition" />
                 </button>
               );
             })}
