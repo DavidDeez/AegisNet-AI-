@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Sparkles, Zap } from 'lucide-react';
+import { Activity } from 'lucide-react';
 import type { NetworkEventRecord } from '../types/aegis';
 import { SeverityBadge, TriageBadge } from './Badge';
 
@@ -119,20 +119,8 @@ export const FloatingSentinelDrone: React.FC = () => (
  */
 export const ElectronCanvasBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [cursorMode, setCursorMode] = useState<'repel' | 'attract' | 'orbit'>(
-    'repel'
-  );
-  const [speedMult, setSpeedMult] = useState<number>(0.8);
-  const [electronCount, setElectronCount] = useState<number>(155);
-
   const modeRef = useRef<'repel' | 'attract' | 'orbit'>('repel');
   const speedRef = useRef<number>(0.8);
-  const burstTriggerRef = useRef<((x?: number, y?: number) => void) | null>(
-    null
-  );
-
-  modeRef.current = cursorMode;
-  speedRef.current = speedMult;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -195,7 +183,6 @@ export const ElectronCanvasBackground: React.FC = () => {
     ];
 
     const initialCount = 60;
-    setElectronCount(initialCount);
 
     const particles: StarElectron[] = Array.from(
       { length: initialCount },
@@ -242,10 +229,7 @@ export const ElectronCanvasBackground: React.FC = () => {
           phase: 0,
         });
       }
-      setElectronCount(particles.length);
     };
-
-    burstTriggerRef.current = spawnBurst;
 
     // Clicking on empty background areas triggers an interactive shockwave & electron burst
     const handleWindowClick = (e: MouseEvent) => {
@@ -374,55 +358,12 @@ export const ElectronCanvasBackground: React.FC = () => {
     };
   }, []);
 
-  const cycleSpeed = () => {
-    setSpeedMult((prev) =>
-      prev < 0.6 ? 0.8 : prev < 0.9 ? 1.2 : prev < 1.4 ? 1.8 : 0.4
-    );
-  };
-
-  const cycleMode = () => {
-    setCursorMode((prev) =>
-      prev === 'repel' ? 'orbit' : prev === 'orbit' ? 'attract' : 'repel'
-    );
-  };
-
   return (
-    <>
-      <canvas
-        ref={canvasRef}
-        className="fixed inset-0 pointer-events-none z-0"
-        style={{ background: 'var(--bg-dark)' }}
-      />
-
-      {/* Functional Interactive Electron Physics Bar (Bottom-Right Corner) */}
-      <div className="fixed bottom-9 right-4 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#161b22]/90 border border-[#79c0ff]/35 text-[10px] font-mono text-[#c9d1d9] shadow-[0_0_16px_rgba(121,192,255,0.2)] select-none">
-        <button
-          type="button"
-          onClick={cycleMode}
-          className="px-2 py-0.5 rounded-full bg-[#0d1117] hover:bg-[#79c0ff]/20 text-[#79c0ff] border border-[#30363d] transition"
-          title="Click to switch how floating electrons react to your mouse cursor"
-        >
-          CURSOR: {cursorMode.toUpperCase()}
-        </button>
-        <button
-          type="button"
-          onClick={cycleSpeed}
-          className="px-2 py-0.5 rounded-full bg-[#0d1117] hover:bg-[#d2a8ff]/20 text-[#d2a8ff] border border-[#30363d] transition"
-          title="Click to change electron drift velocity"
-        >
-          SPEED: {speedMult.toFixed(1)}x
-        </button>
-        <button
-          type="button"
-          onClick={() => burstTriggerRef.current?.()}
-          className="px-2 py-0.5 rounded-full bg-[#2ea043]/20 hover:bg-[#2ea043]/35 text-[#56d364] border border-[#2ea043]/50 inline-flex items-center gap-1 transition"
-          title="Spawn an electromagnetic shockwave and electron burst (or click anywhere on the background)"
-        >
-          <Zap className="w-2.5 h-2.5" />
-          BURST ({electronCount})
-        </button>
-      </div>
-    </>
+    <canvas
+      ref={canvasRef}
+      className="fixed inset-0 pointer-events-none z-0"
+      style={{ background: 'var(--bg-dark)' }}
+    />
   );
 };
 

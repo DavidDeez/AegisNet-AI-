@@ -40,16 +40,24 @@ import {
   useGlobalGlassCursorEngine,
 } from './components/InteractiveEffects';
 
-const NAV_ITEMS = [
-  { id: 'home', key: '0', label: 'Home Page', icon: Home },
+const OPERATIONAL_NAV_ITEMS = [
   { id: 'overview', key: '1', label: 'Overview', icon: LayoutDashboard },
   { id: 'threat-intel', key: '2', label: 'Threat Intelligence', icon: Crosshair },
-  { id: 'detection', key: '3', label: 'Detection Center', icon: Radar },
   { id: 'events', key: '4', label: 'Event Explorer', icon: ListFilter },
-  { id: 'explainability', key: '5', label: 'SHAP Attribution', icon: GitBranch },
-  { id: 'model-lab', key: '6', label: 'Model Lab', icon: FlaskConical },
   { id: 'monitoring', key: '7', label: 'System Monitoring', icon: Activity },
   { id: 'settings', key: '8', label: 'Settings', icon: Settings },
+];
+
+const DETECTION_NAV_ITEMS = [
+  { id: 'detection', key: '3', label: 'Detection Center', icon: Radar },
+  { id: 'explainability', key: '5', label: 'SHAP Attribution', icon: GitBranch },
+  { id: 'model-lab', key: '6', label: 'Model Lab', icon: FlaskConical },
+];
+
+const NAV_ITEMS = [
+  { id: 'home', key: '0', label: 'Home Page', icon: Home },
+  ...OPERATIONAL_NAV_ITEMS,
+  ...DETECTION_NAV_ITEMS,
 ];
 
 const VALID_TABS = new Set(NAV_ITEMS.map((item) => item.id));
@@ -57,7 +65,6 @@ const STORAGE_KEY_TAB = 'aegisnet_active_tab_v1';
 const STORAGE_KEY_HISTORY = 'aegisnet_nav_history_v1';
 const STORAGE_KEY_LAST_CONSOLE = 'aegisnet_last_console_tab_v1';
 const STORAGE_KEY_SIDEBAR = 'aegisnet_sidebar_collapsed_v1';
-const STORAGE_KEY_PORTAL = 'aegisnet_portal_mode_v1';
 
 export const App: React.FC = () => {
   useGlobalGlassCursorEngine();
@@ -73,16 +80,6 @@ export const App: React.FC = () => {
       // ignore storage errors
     }
     return 'home';
-  });
-
-  const [portalMode, setPortalMode] = useState<'detection' | 'operations'>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_PORTAL);
-      if (saved === 'detection' || saved === 'operations') return saved;
-    } catch {
-      // ignore
-    }
-    return 'operations';
   });
 
   const [navHistory, setNavHistory] = useState<string[]>(() => {
@@ -149,22 +146,8 @@ export const App: React.FC = () => {
   }, [sidebarCollapsed]);
 
   const navigateTo = useCallback(
-    (nextTab: string, nextPortal?: 'detection' | 'operations') => {
-      if (!VALID_TABS.has(nextTab)) return;
-      const inferredPortal: 'detection' | 'operations' =
-        nextPortal ??
-        (nextTab === 'detection' ||
-        nextTab === 'explainability' ||
-        nextTab === 'model-lab'
-          ? 'detection'
-          : 'operations');
-      setPortalMode(inferredPortal);
-      try {
-        localStorage.setItem(STORAGE_KEY_PORTAL, inferredPortal);
-      } catch {
-        // ignore
-      }
-      if (nextTab === activeTab) return;
+    (nextTab: string, _nextPortal?: 'detection' | 'operations') => {
+      if (!VALID_TABS.has(nextTab) || nextTab === activeTab) return;
       setNavHistory((prev) => [...prev.slice(-24), activeTab]);
       setActiveTabState(nextTab);
     },
@@ -398,71 +381,152 @@ export const App: React.FC = () => {
                 </div>
               </div>
 
-              {!sidebarCollapsed && (
-                <div className="px-4 pt-3 pb-1 text-[10px] font-mono text-slate-500 tracking-wider flex items-center justify-between">
-                  <span>NAVIGATION</span>
-                  <span>[0-8]</span>
-                </div>
-              )}
-
               <nav
-                className={`px-2 py-2 space-y-1 overflow-y-auto ${
+                className={`px-2 py-2 space-y-3 overflow-y-auto ${
                   sidebarCollapsed ? 'mt-1' : ''
                 }`}
               >
-                {NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeTab === item.id;
-                  const hasBadge =
-                    item.id === 'events' &&
-                    overview &&
-                    overview.pending_triage > 0;
+                {/* Home Page Link */}
+                <div>
+                  <button
+                    onClick={() => navigateTo('home')}
+                    title="Home Page [0]"
+                    className={`w-full relative flex items-center ${
+                      sidebarCollapsed
+                        ? 'justify-center py-2.5 px-0'
+                        : 'justify-between px-3 py-2'
+                    } rounded-[3px] text-xs font-mono transition-all ${
+                      activeTab === 'home'
+                        ? 'bg-white/[0.1] text-white border-l-2 border-l-sky-400 font-medium'
+                        : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Home className="w-4 h-4 shrink-0 text-slate-400" />
+                      {!sidebarCollapsed && <span className="truncate">Home Page</span>}
+                    </span>
+                    {!sidebarCollapsed && (
+                      <span className="text-[10px] text-slate-600">[0]</span>
+                    )}
+                  </button>
+                </div>
 
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => navigateTo(item.id)}
-                      title={`${item.label} [${item.key}]`}
-                      className={`w-full relative flex items-center ${
-                        sidebarCollapsed
-                          ? 'justify-center py-2.5 px-0'
-                          : 'justify-between px-3 py-2'
-                      } rounded-[3px] text-xs font-mono transition-all ${
-                        isActive
-                          ? 'bg-white/[0.1] text-white border-l-2 border-l-sky-400 font-medium shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]'
-                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Icon
-                          className={`w-4 h-4 shrink-0 ${
-                            isActive ? 'text-sky-300' : 'text-slate-400'
-                          }`}
-                        />
-                        {!sidebarCollapsed && (
-                          <span className="truncate">{item.label}</span>
-                        )}
-                      </span>
+                {/* Section 1: OPERATIONAL */}
+                <div className="space-y-1">
+                  {!sidebarCollapsed ? (
+                    <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-mono font-semibold text-[#56d364] tracking-wider flex items-center justify-between border-t border-white/[0.06]">
+                      <span>OPERATIONAL</span>
+                      <span className="text-slate-600">SOC</span>
+                    </div>
+                  ) : (
+                    <div className="border-t border-white/[0.08] my-1" />
+                  )}
 
-                      {!sidebarCollapsed ? (
-                        <span className="flex items-center gap-1.5">
-                          {hasBadge && (
-                            <span className="px-1.5 py-0.2 text-[10px] font-mono rounded-[2px] bg-red-500/20 text-red-300 border border-red-500/35">
-                              {overview?.pending_triage}
-                            </span>
+                  {OPERATIONAL_NAV_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+                    const hasBadge =
+                      item.id === 'events' &&
+                      overview &&
+                      overview.pending_triage > 0;
+
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => navigateTo(item.id)}
+                        title={`${item.label} [${item.key}]`}
+                        className={`w-full relative flex items-center ${
+                          sidebarCollapsed
+                            ? 'justify-center py-2.5 px-0'
+                            : 'justify-between px-3 py-2'
+                        } rounded-[3px] text-xs font-mono transition-all ${
+                          isActive
+                            ? 'bg-white/[0.1] text-white border-l-2 border-l-[#56d364] font-medium shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]'
+                            : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              isActive ? 'text-[#56d364]' : 'text-slate-400'
+                            }`}
+                          />
+                          {!sidebarCollapsed && (
+                            <span className="truncate">{item.label}</span>
                           )}
+                        </span>
+
+                        {!sidebarCollapsed ? (
+                          <span className="flex items-center gap-1.5">
+                            {hasBadge && (
+                              <span className="px-1.5 py-0.2 text-[10px] font-mono rounded-[2px] bg-red-500/20 text-red-300 border border-red-500/35">
+                                {overview?.pending_triage}
+                              </span>
+                            )}
+                            <span className="text-[10px] text-slate-600">
+                              [{item.key}]
+                            </span>
+                          </span>
+                        ) : (
+                          hasBadge && (
+                            <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500" />
+                          )
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Section 2: DETECTION */}
+                <div className="space-y-1">
+                  {!sidebarCollapsed ? (
+                    <div className="px-2.5 pt-2 pb-0.5 text-[10px] font-mono font-semibold text-[#79c0ff] tracking-wider flex items-center justify-between border-t border-white/[0.06]">
+                      <span>DETECTION</span>
+                      <span className="text-slate-600">AI / XAI</span>
+                    </div>
+                  ) : (
+                    <div className="border-t border-white/[0.08] my-1" />
+                  )}
+
+                  {DETECTION_NAV_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => navigateTo(item.id)}
+                        title={`${item.label} [${item.key}]`}
+                        className={`w-full relative flex items-center ${
+                          sidebarCollapsed
+                            ? 'justify-center py-2.5 px-0'
+                            : 'justify-between px-3 py-2'
+                        } rounded-[3px] text-xs font-mono transition-all ${
+                          isActive
+                            ? 'bg-white/[0.1] text-white border-l-2 border-l-sky-400 font-medium shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]'
+                            : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              isActive ? 'text-sky-300' : 'text-slate-400'
+                            }`}
+                          />
+                          {!sidebarCollapsed && (
+                            <span className="truncate">{item.label}</span>
+                          )}
+                        </span>
+
+                        {!sidebarCollapsed && (
                           <span className="text-[10px] text-slate-600">
                             [{item.key}]
                           </span>
-                        </span>
-                      ) : (
-                        hasBadge && (
-                          <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500" />
-                        )
-                      )}
-                    </button>
-                  );
-                })}
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </nav>
             </div>
 
@@ -617,89 +681,6 @@ export const App: React.FC = () => {
                 </MagneticButton>
               </div>
             </header>
-
-            {/* Active Portal Suite Ribbon (Makes Detection Portal vs Operational Console Distinct & Meaningful) */}
-            <div className="bg-[#090c10] border-b border-white/[0.08] px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono shrink-0 z-10">
-              <div className="flex items-center gap-2 overflow-x-auto">
-                <span
-                  className={`px-2 py-0.5 rounded font-semibold ${
-                    portalMode === 'detection'
-                      ? 'bg-[#388bfd]/20 text-[#79c0ff] border border-[#388bfd]/40'
-                      : 'bg-[#2ea043]/20 text-[#56d364] border border-[#2ea043]/40'
-                  }`}
-                >
-                  {portalMode === 'detection'
-                    ? 'PORTAL: AI DETECTION & XAI LAB'
-                    : 'PORTAL: SOC OPERATIONAL CONSOLE'}
-                </span>
-
-                {portalMode === 'detection' ? (
-                  <div className="flex items-center gap-1.5">
-                    {[
-                      { id: 'detection', step: '1. Ingest & Score CSV' },
-                      { id: 'explainability', step: '2. TreeSHAP Attribution' },
-                      { id: 'model-lab', step: '3. Model Training & Calibration' },
-                    ].map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => navigateTo(s.id, 'detection')}
-                        className={`px-2.5 py-0.5 rounded transition ${
-                          activeTab === s.id
-                            ? 'bg-[#79c0ff]/20 text-white border border-[#79c0ff]/60'
-                            : 'text-[#8b949e] hover:text-white hover:bg-white/[0.05]'
-                        }`}
-                      >
-                        {s.step}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1.5">
-                    {[
-                      { id: 'overview', step: '1. Executive Telemetry' },
-                      { id: 'threat-intel', step: '2. Threat Intel & Firewall' },
-                      { id: 'events', step: '3. Triage Queue' },
-                      { id: 'monitoring', step: '4. PSI Drift' },
-                      { id: 'settings', step: '5. Thresholds' },
-                    ].map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => navigateTo(s.id, 'operations')}
-                        className={`px-2.5 py-0.5 rounded transition ${
-                          activeTab === s.id
-                            ? 'bg-[#56d364]/20 text-white border border-[#56d364]/60'
-                            : 'text-[#8b949e] hover:text-white hover:bg-white/[0.05]'
-                        }`}
-                      >
-                        {s.step}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                {portalMode === 'detection' ? (
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('overview', 'operations')}
-                    className="px-2.5 py-0.5 rounded bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-[#56d364] transition"
-                  >
-                    Switch to Operational Console →
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('detection', 'detection')}
-                    className="px-2.5 py-0.5 rounded bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-[#79c0ff] transition"
-                  >
-                    Switch to Detection & XAI Portal →
-                  </button>
-                )}
-              </div>
-            </div>
 
             {/* Stream Activity Banner */}
             {streamToast && (

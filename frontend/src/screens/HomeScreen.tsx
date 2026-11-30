@@ -3,7 +3,6 @@ import {
   ShieldCheck,
   Radar,
   ChevronRight,
-  ArrowLeft,
   LayoutDashboard,
   Crosshair,
   ListFilter,
@@ -101,8 +100,6 @@ const FingerprintFlaticon: React.FC<{
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigate,
-  onBack,
-  canGoBack,
   lastConsoleTab,
   overview,
 }) => {
@@ -207,31 +204,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div className="min-h-full w-full flex flex-col items-center justify-between px-4 py-5 relative select-none">
-      {/* Top Bar: Keep AegisNet Logo + OPEN-SET XAI ENGINE ONLINE Button (Left) + Back & Operational Console Buttons (Right) */}
+      {/* Top Bar: Clean AegisNet Logo (Left) + Operational Console Button (Right) */}
       <div className="w-full max-w-[860px] flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center">
           <AegisLogo size={36} />
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-[#2ea043]/15 text-[#56d364] border border-[#2ea043]/40">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#56d364]" />
-            OPEN-SET XAI ENGINE ONLINE
-          </span>
         </div>
 
-        {/* Always-Visible Back Button & Right-Side Operational Console Quick Launch */}
+        {/* Right-Side Operational Console Quick Launch */}
         <div className="flex items-center gap-2">
-          <MagneticButton
-            onClick={onBack}
-            className="px-3 py-1.5 rounded-[6px] bg-[#21262d] border border-[#30363d] hover:border-[#8b949e] text-xs font-mono text-[#c9d1d9] hover:text-white inline-flex items-center gap-1.5 transition"
-            title={
-              canGoBack
-                ? 'Return to previous page'
-                : 'Return to last active console screen'
-            }
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#79c0ff]" />
-            <span>Back</span>
-          </MagneticButton>
-
           <MagneticButton
             onClick={() => onNavigate(lastConsoleTab || 'overview', 'operations')}
             className="px-3.5 py-1.5 rounded-[6px] bg-[#f0f6fc] hover:bg-[#c9d1d9] text-[#0d1117] font-heading font-semibold text-xs inline-flex items-center gap-1.5 transition shadow-[0_0_16px_rgba(121,192,255,0.22)]"
