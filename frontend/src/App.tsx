@@ -57,6 +57,7 @@ const STORAGE_KEY_TAB = 'aegisnet_active_tab_v1';
 const STORAGE_KEY_HISTORY = 'aegisnet_nav_history_v1';
 const STORAGE_KEY_LAST_CONSOLE = 'aegisnet_last_console_tab_v1';
 const STORAGE_KEY_SIDEBAR = 'aegisnet_sidebar_collapsed_v1';
+const STORAGE_KEY_PORTAL = 'aegisnet_portal_mode_v1';
 
 export const App: React.FC = () => {
   useGlobalGlassCursorEngine();
@@ -72,6 +73,16 @@ export const App: React.FC = () => {
       // ignore storage errors
     }
     return 'home';
+  });
+
+  const [portalMode, setPortalMode] = useState<'detection' | 'operations'>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_PORTAL);
+      if (saved === 'detection' || saved === 'operations') return saved;
+    } catch {
+      // ignore
+    }
+    return 'operations';
   });
 
   const [navHistory, setNavHistory] = useState<string[]>(() => {
@@ -138,8 +149,22 @@ export const App: React.FC = () => {
   }, [sidebarCollapsed]);
 
   const navigateTo = useCallback(
-    (nextTab: string) => {
-      if (!VALID_TABS.has(nextTab) || nextTab === activeTab) return;
+    (nextTab: string, nextPortal?: 'detection' | 'operations') => {
+      if (!VALID_TABS.has(nextTab)) return;
+      const inferredPortal: 'detection' | 'operations' =
+        nextPortal ??
+        (nextTab === 'detection' ||
+        nextTab === 'explainability' ||
+        nextTab === 'model-lab'
+          ? 'detection'
+          : 'operations');
+      setPortalMode(inferredPortal);
+      try {
+        localStorage.setItem(STORAGE_KEY_PORTAL, inferredPortal);
+      } catch {
+        // ignore
+      }
+      if (nextTab === activeTab) return;
       setNavHistory((prev) => [...prev.slice(-24), activeTab]);
       setActiveTabState(nextTab);
     },
@@ -301,10 +326,15 @@ export const App: React.FC = () => {
       const nextSeed = replaySeed + 17;
       setReplaySeed(nextSeed);
       const res = await aegisApi.analyzeBenchmarkSlice(40, true, nextSeed);
+      const attacks = res.triage_summary['KNOWN_ATTACK'] || 0;
+      const anomalies = res.triage_summary['ANOMALOUS_UNKNOWN'] || 0;
       setStreamToast(
-        `[BATCH // ${res.batch_id}] Scored 40 CIC-IDS2017 flows in ${res.latency_ms} ms`
+        `[SCAN // ${res.batch_id}] Scored 40 CIC-IDS2017 flows in ${res.latency_ms} ms (${attacks} Known Attacks, ${anomalies} Open-Set Anomalies)`
       );
       await refreshCoreData();
+      if (activeTab === 'home') {
+        navigateTo('detection', 'detection');
+      }
     } finally {
       setLoading(false);
     }
@@ -335,10 +365,12 @@ export const App: React.FC = () => {
         <div className="flex-1 overflow-y-auto relative z-10">
           <HomeScreen
             onNavigate={navigateTo}
+            onQuickScan={handleQuickBenchmark}
             onBack={handleBack}
             canGoBack={navHistory.length > 0}
             lastConsoleTab={lastConsoleTab}
             overview={overview}
+            scanning={loading}
           />
         </div>
       ) : (
@@ -585,6 +617,89 @@ export const App: React.FC = () => {
                 </MagneticButton>
               </div>
             </header>
+
+            {/* Active Portal Suite Ribbon (Makes Detection Portal vs Operational Console Distinct & Meaningful) */}
+            <div className="bg-[#090c10] border-b border-white/[0.08] px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono shrink-0 z-10">
+              <div className="flex items-center gap-2 overflow-x-auto">
+                <span
+                  className={`px-2 py-0.5 rounded font-semibold ${
+                    portalMode === 'detection'
+                      ? 'bg-[#388bfd]/20 text-[#79c0ff] border border-[#388bfd]/40'
+                      : 'bg-[#2ea043]/20 text-[#56d364] border border-[#2ea043]/40'
+                  }`}
+                >
+                  {portalMode === 'detection'
+                    ? 'PORTAL: AI DETECTION & XAI LAB'
+                    : 'PORTAL: SOC OPERATIONAL CONSOLE'}
+                </span>
+
+                {portalMode === 'detection' ? (
+                  <div className="flex items-center gap-1.5">
+                    {[
+                      { id: 'detection', step: '1. Ingest & Score CSV' },
+                      { id: 'explainability', step: '2. TreeSHAP Attribution' },
+                      { id: 'model-lab', step: '3. Model Training & Calibration' },
+                    ].map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => navigateTo(s.id, 'detection')}
+                        className={`px-2.5 py-0.5 rounded transition ${
+                          activeTab === s.id
+                            ? 'bg-[#79c0ff]/20 text-white border border-[#79c0ff]/60'
+                            : 'text-[#8b949e] hover:text-white hover:bg-white/[0.05]'
+                        }`}
+                      >
+                        {s.step}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    {[
+                      { id: 'overview', step: '1. Executive Telemetry' },
+                      { id: 'threat-intel', step: '2. Threat Intel & Firewall' },
+                      { id: 'events', step: '3. Triage Queue' },
+                      { id: 'monitoring', step: '4. PSI Drift' },
+                      { id: 'settings', step: '5. Thresholds' },
+                    ].map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => navigateTo(s.id, 'operations')}
+                        className={`px-2.5 py-0.5 rounded transition ${
+                          activeTab === s.id
+                            ? 'bg-[#56d364]/20 text-white border border-[#56d364]/60'
+                            : 'text-[#8b949e] hover:text-white hover:bg-white/[0.05]'
+                        }`}
+                      >
+                        {s.step}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {portalMode === 'detection' ? (
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('overview', 'operations')}
+                    className="px-2.5 py-0.5 rounded bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-[#56d364] transition"
+                  >
+                    Switch to Operational Console →
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('detection', 'detection')}
+                    className="px-2.5 py-0.5 rounded bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-[#79c0ff] transition"
+                  >
+                    Switch to Detection & XAI Portal →
+                  </button>
+                )}
+              </div>
+            </div>
 
             {/* Stream Activity Banner */}
             {streamToast && (
