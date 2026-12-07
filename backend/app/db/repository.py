@@ -1,7 +1,10 @@
 """Data access repository for AegisNet events, model runs, telemetry, and configuration."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
+import secrets
 import sqlite3
 from datetime import datetime, timezone
 from typing import Any
@@ -11,6 +14,22 @@ from app.core.config import settings
 
 def utcnow_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def hash_password(password: str, salt: str | None = None) -> tuple[str, str]:
+    actual_salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        actual_salt.encode("utf-8"),
+        120_000,
+    ).hex()
+    return digest, actual_salt
+
+
+def verify_password(password: str, salt: str, expected_hash: str) -> bool:
+    computed, _ = hash_password(password, salt)
+    return hmac.compare_digest(computed, expected_hash)
 
 
 DEFAULT_SETTINGS_MAP: dict[str, Any] = {
@@ -607,3 +626,113 @@ class AegisRepository:
             ],
             "operational_errors": errors,
         }
+
+    # ------------------------------------------------------------------
+    # Operator Authentication (Log In & Sign Up)
+    # ------------------------------------------------------------------
+    def _serialize_user(self, row: sqlite3.Row) -> dict[str, Any]:
+        return {
+            "id": int(row["id"]),
+            "operator_id": str(row["operator_id"]),
+            "full_name": str(row["full_name"] or ""),
+            "email": str(row["email"] or ""),
+            "role": str(row["role"] or "SOC_ANALYST"),
+            "created_at": str(row["created_at"]),
+            "last_login_at": row["last_login_at"],
+        }
+
+    def ensure_default_admin(self) -> None:
+        cur = self.conn.execute(
+            "SELECT id FROM users WHERE operator_id = ?", ("aegisnet.ai-admin",)
+        )
+        if cur.fetchone() is None:
+            pw_hash, salt = hash_password("admin")
+            self.conn.execute(
+                """
+                INSERT OR IGNORE INTO users (
+                    operator_id, full_name, email, role,
+                    password_hash, password_salt, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "aegisnet.ai-admin",
+                    "AegisNet Administrator",
+                    "admin@aegisnet.ai",
+                    "SOC_ADMIN",
+                    pw_hash,
+                    salt,
+                    utcnow_iso(),
+                ),
+            )
+            self.conn.commit()
+
+    def create_user(
+        self,
+        operator_id: str,
+        password: str,
+        full_name: str = "",
+        email: str = "",
+        role: str = "SOC_ANALYST",
+    ) -> dict[str, Any]:
+        self.ensure_default_admin()
+        clean_id = operator_id.strip().lower()
+        existing = self.conn.execute(
+            "SELECT id FROM users WHERE operator_id = ?", (clean_id,)
+        ).fetchone()
+        if existing is not None:
+            raise ValueError(f"Operator ID '{clean_id}' is already registered.")
+
+        pw_hash, salt = hash_password(password.strip())
+        now = utcnow_iso()
+        cur = self.conn.execute(
+            """
+            INSERT INTO users (
+                operator_id, full_name, email, role,
+                password_hash, password_salt, created_at, last_login_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                clean_id,
+                full_name.strip() or clean_id,
+                email.strip().lower(),
+                role,
+                pw_hash,
+                salt,
+                now,
+                now,
+            ),
+        )
+        self.conn.commit()
+        row = self.conn.execute(
+            "SELECT * FROM users WHERE id = ?", (cur.lastrowid,)
+        ).fetchone()
+        return self._serialize_user(row)
+
+    def authenticate_user(
+        self, operator_id: str, password: str
+    ) -> dict[str, Any] | None:
+        self.ensure_default_admin()
+        clean_id = operator_id.strip().lower()
+        row = self.conn.execute(
+            "SELECT * FROM users WHERE operator_id = ?", (clean_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        if not verify_password(
+            password.strip(), str(row["password_salt"]), str(row["password_hash"])
+        ):
+            return None
+        now = utcnow_iso()
+        self.conn.execute(
+            "UPDATE users SET last_login_at = ? WHERE id = ?", (now, row["id"])
+        )
+        self.conn.commit()
+        updated = self.conn.execute(
+            "SELECT * FROM users WHERE id = ?", (row["id"],)
+        ).fetchone()
+        return self._serialize_user(updated)
+
+    def count_users(self) -> int:
+        self.ensure_default_admin()
+        row = self.conn.execute("SELECT COUNT(*) AS cnt FROM users").fetchone()
+        return int(row["cnt"] or 0)

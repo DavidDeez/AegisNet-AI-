@@ -18,6 +18,8 @@ from app.ml.dataset_generator import load_or_prepare_cicids2017_dataset
 from app.ml.engine import ml_engine
 from app.ml.schema import CANONICAL_FEATURES, FEATURE_DESCRIPTIONS
 from app.schemas.api_models import (
+    AuthLoginRequest,
+    AuthRegisterRequest,
     BenchmarkSliceRequest,
     BulkEventReviewRequest,
     EventReviewUpdateRequest,
@@ -734,3 +736,54 @@ def update_system_settings(
     clean_updates = payload.to_clean_dict()
     updated = repo.update_settings(clean_updates)
     return {"settings": updated, "status": "updated"}
+
+
+# ---------------------------------------------------------------------------
+# 9. Operator Authentication (Log In & Sign Up for New Users)
+# ---------------------------------------------------------------------------
+@router.post("/auth/register", status_code=status.HTTP_201_CREATED)
+def register_operator(
+    payload: AuthRegisterRequest,
+    repo: AegisRepository = Depends(get_repo),
+) -> dict[str, Any]:
+    try:
+        user = repo.create_user(
+            operator_id=payload.operator_id,
+            password=payload.password,
+            full_name=payload.full_name,
+            email=payload.email,
+            role=payload.role,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc
+    return {
+        "status": "created",
+        "user": user,
+    }
+
+
+@router.post("/auth/login")
+def login_operator(
+    payload: AuthLoginRequest,
+    repo: AegisRepository = Depends(get_repo),
+) -> dict[str, Any]:
+    user = repo.authenticate_user(
+        operator_id=payload.operator_id,
+        password=payload.password,
+    )
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid operator ID or access key.",
+        )
+    return {
+        "status": "authenticated",
+        "user": user,
+    }
+
+
+@router.get("/auth/stats")
+def get_auth_stats(repo: AegisRepository = Depends(get_repo)) -> dict[str, Any]:
+    return {"total_operators": repo.count_users()}

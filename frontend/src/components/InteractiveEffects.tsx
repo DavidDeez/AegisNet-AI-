@@ -1,450 +1,53 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity } from 'lucide-react';
 import type { NetworkEventRecord } from '../types/aegis';
 import { SeverityBadge, TriageBadge } from './Badge';
 
 /**
- * 0. Crisp, High-Contrast AegisNet Shield + "A" Monogram Logo & Legible Wordmark
+ * Flat, monochrome AegisNet shield glyph and wordmark.
  */
 export const AegisLogo: React.FC<{
   collapsed?: boolean;
   size?: number;
-}> = ({ collapsed = false, size = 36 }) => {
+}> = ({ collapsed = false, size = 28 }) => {
   return (
-    <div className="flex items-center gap-3 select-none">
+    <div className="flex items-center gap-2.5 select-none">
       <div
         style={{ width: size, height: size }}
-        className="relative shrink-0 flex items-center justify-center rounded-lg bg-[#161b22] border border-[#30363d] shadow-sm"
+        className="shrink-0 flex items-center justify-center"
       >
         <svg
-          viewBox="0 0 64 64"
+          viewBox="0 0 32 32"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="w-[82%] h-[82%]"
+          className="w-full h-full"
         >
-          {/* Bold High-Contrast Tactical Shield */}
           <path
-            d="M32 6L54 16V33C54 46.5 44.6 55.8 32 59C19.4 55.8 10 46.5 10 33V16L32 6Z"
-            fill="#0d1117"
-            stroke="#79c0ff"
-            strokeWidth="3.5"
+            d="M16 3L27 7.8V16.2C27 23.1 22.3 27.9 16 29.6C9.7 27.9 5 23.1 5 16.2V7.8L16 3Z"
+            stroke="#ededed"
+            strokeWidth="2"
             strokeLinejoin="round"
           />
-
-          {/* Bold Legible Geometric 'A' Monogram Inside Shield */}
           <path
-            d="M32 17L20 45M32 17L44 45M24 36H40"
-            stroke="#ffffff"
-            strokeWidth="4.2"
+            d="M16 10.5L11.2 21.5M16 10.5L20.8 21.5M12.9 18.2H19.1"
+            stroke="#ededed"
+            strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-
-          {/* Apex Sentinel Dot */}
-          <circle cx="32" cy="17" r="2.8" fill="#79c0ff" />
         </svg>
       </div>
 
       {!collapsed && (
-        <div className="leading-none overflow-hidden">
-          <div className="font-heading text-[18px] font-bold tracking-tight flex items-center">
-            <span className="text-white">AEGIS</span>
-            <span className="text-[#79c0ff]">NET</span>
-          </div>
-          <div className="text-[10px] font-mono text-[#8b949e] mt-1 tracking-wider uppercase truncate">
-            Threat Intelligence
-          </div>
-        </div>
+        <span className="text-[16px] leading-none font-medium tracking-[-0.01em] text-[#ededed]">
+          AegisNet
+        </span>
       )}
     </div>
   );
 };
 
 /**
- * 0B. GradeGuide-Inspired Isometric Floating Cyber-Sentinel Flyer
- * Perpetually flies diagonally across the background layer with a spinning radar dish.
- */
-export const FloatingSentinelDrone: React.FC = () => (
-  <div className="sentinel-flyer">
-    <svg width="150" height="120" viewBox="0 0 150 120" fill="none">
-      <g transform="translate(20, 15)">
-        {/* Isometric Satellite Wings */}
-        <polygon
-          points="10,55 45,35 55,45 20,65"
-          fill="rgba(121, 192, 255, 0.18)"
-          stroke="#79c0ff"
-          strokeWidth="1"
-        />
-        <polygon
-          points="65,25 100,5 110,15 75,35"
-          fill="rgba(210, 168, 255, 0.18)"
-          stroke="#d2a8ff"
-          strokeWidth="1"
-        />
-        {/* Central Isometric Telemetry Core */}
-        <polygon
-          points="45,30 70,18 82,30 57,42"
-          fill="#161b22"
-          stroke="#f0f6fc"
-          strokeWidth="1.2"
-        />
-        {/* Spinning Radar Dish */}
-        <g className="orbit-cw" style={{ transformOrigin: '63px 30px' }}>
-          <ellipse
-            cx="63"
-            cy="30"
-            rx="16"
-            ry="5"
-            stroke="#79c0ff"
-            strokeWidth="1.2"
-          />
-          <ellipse
-            cx="63"
-            cy="30"
-            rx="5"
-            ry="16"
-            stroke="#d2a8ff"
-            strokeWidth="1.2"
-          />
-        </g>
-        <circle cx="63" cy="30" r="3" fill="#39d353" />
-      </g>
-    </svg>
-  </div>
-);
-
-/**
- * 1. Functional Interactive Perpetual Electron Starfield + Live Travelling Data Packets
- *    + Click-to-Spawn Electromagnetic Shockwaves + Interactive Physics Controller Pill!
- */
-export const ElectronCanvasBackground: React.FC = () => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const modeRef = useRef<'repel' | 'attract' | 'orbit'>('repel');
-  const speedRef = useRef<number>(0.8);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let animationFrameId = 0;
-
-    const mouse: { x: number | null; y: number | null; radius: number } = {
-      x: null,
-      y: null,
-      radius: 175,
-    };
-
-    const handleMouseMove = (e: MouseEvent) => {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-    };
-
-    const handleMouseLeave = () => {
-      mouse.x = null;
-      mouse.y = null;
-    };
-
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-
-    window.addEventListener('resize', resize);
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    window.addEventListener('mouseleave', handleMouseLeave);
-    resize();
-
-    interface StarElectron {
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      radius: number;
-      color: string;
-      phase: number;
-    }
-
-    interface ShockwaveRing {
-      x: number;
-      y: number;
-      radius: number;
-      maxRadius: number;
-      alpha: number;
-      color: string;
-    }
-
-    // Subtle monochrome silver-slate palette from GradeGuide (non-flashy, steady opacity)
-    const starPalette = [
-      'rgba(201, 209, 217, 0.48)',
-      'rgba(201, 209, 217, 0.36)',
-      'rgba(139, 148, 158, 0.42)',
-    ];
-
-    const initialCount = 60;
-
-    const particles: StarElectron[] = Array.from(
-      { length: initialCount },
-      (_, i) => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: (Math.random() - 0.5) * 0.45,
-        radius: Math.random() * 1.3 + 0.6,
-        color: starPalette[i % starPalette.length],
-        phase: 0,
-      })
-    );
-
-    const shockwaves: ShockwaveRing[] = [];
-
-    const spawnBurst = (bx?: number, by?: number) => {
-      const cx = bx ?? canvas.width * 0.5;
-      const cy = by ?? canvas.height * 0.5;
-
-      shockwaves.push({
-        x: cx,
-        y: cy,
-        radius: 4,
-        maxRadius: 220,
-        alpha: 0.75,
-        color: '#79c0ff',
-      });
-
-      // Spawn 5 gentle electrons radiating outward from click/burst point (capped at 75 total)
-      for (let k = 0; k < 5; k++) {
-        const angle = (Math.PI * 2 * k) / 5 + Math.random() * 0.4;
-        const spd = 0.45 + Math.random() * 0.45;
-        if (particles.length >= 75) {
-          particles.shift();
-        }
-        particles.push({
-          x: cx,
-          y: cy,
-          vx: Math.cos(angle) * spd,
-          vy: Math.sin(angle) * spd,
-          radius: 1.9,
-          color: starPalette[k % starPalette.length],
-          phase: 0,
-        });
-      }
-    };
-
-    // Clicking on empty background areas triggers an interactive shockwave & electron burst
-    const handleWindowClick = (e: MouseEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'SELECT' || tag === 'A') {
-        return;
-      }
-      spawnBurst(e.clientX, e.clientY);
-    };
-    window.addEventListener('click', handleWindowClick);
-
-    const mouseRadiusSq = mouse.radius * mouse.radius;
-    const linkDist = 115;
-    const linkDistSq = linkDist * linkDist;
-
-    const animate = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      const sMult = speedRef.current;
-      const cMode = modeRef.current;
-
-      // 1. Update & draw expanding electromagnetic shockwave rings
-      for (let s = shockwaves.length - 1; s >= 0; s--) {
-        const sw = shockwaves[s];
-        sw.radius += 4.8;
-        sw.alpha *= 0.94;
-        ctx.beginPath();
-        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(121, 192, 255, ${sw.alpha.toFixed(3)})`;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        if (sw.radius >= sw.maxRadius || sw.alpha < 0.02) {
-          shockwaves.splice(s, 1);
-        }
-      }
-
-      // 2. Update & batch-draw floating electrons in 1 single fill call
-      ctx.beginPath();
-      ctx.fillStyle = 'rgba(201, 209, 217, 0.42)';
-
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        p.x += p.vx * sMult;
-        p.y += p.vy * sMult;
-
-        // Interactive Cursor Physics (Repel, Attract, or Vortex Orbit)
-        if (mouse.x != null && mouse.y != null) {
-          const dx = mouse.x - p.x;
-          const dy = mouse.y - p.y;
-          const distSq = dx * dx + dy * dy;
-          if (distSq > 1 && distSq < mouseRadiusSq) {
-            const distance = Math.sqrt(distSq);
-            const force = (mouse.radius - distance) / mouse.radius;
-            const nx = dx / distance;
-            const ny = dy / distance;
-
-            if (cMode === 'repel') {
-              p.x -= nx * force * 1.8;
-              p.y -= ny * force * 1.8;
-            } else if (cMode === 'attract') {
-              p.x += nx * force * 1.4;
-              p.y += ny * force * 1.4;
-            } else {
-              // Gentle Vortex Orbit swirl around cursor
-              p.x += -ny * force * 1.7 + nx * force * 0.35;
-              p.y += nx * force * 1.7 + ny * force * 0.35;
-            }
-          }
-        }
-
-        // Bounce at viewport boundaries
-        if (p.x < 0) {
-          p.x = 0;
-          p.vx = Math.abs(p.vx);
-        } else if (p.x > canvas.width) {
-          p.x = canvas.width;
-          p.vx = -Math.abs(p.vx);
-        }
-        if (p.y < 0) {
-          p.y = 0;
-          p.vy = Math.abs(p.vy);
-        } else if (p.y > canvas.height) {
-          p.y = canvas.height;
-          p.vy = -Math.abs(p.vy);
-        }
-
-        ctx.moveTo(p.x + p.radius, p.y);
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-      }
-      ctx.fill();
-
-      // 3. Batch-draw Subtle Monochrome Constellation Filaments in 1 single stroke call
-      ctx.beginPath();
-      ctx.lineWidth = 0.6;
-      ctx.strokeStyle = 'rgba(201, 209, 217, 0.08)';
-
-      for (let i = 0; i < particles.length; i++) {
-        const pi = particles[i];
-        for (let j = i + 1; j < particles.length; j++) {
-          const pj = particles[j];
-          const dx = pi.x - pj.x;
-          if (dx > linkDist || dx < -linkDist) continue;
-          const dy = pi.y - pj.y;
-          if (dy > linkDist || dy < -linkDist) continue;
-
-          const distSq = dx * dx + dy * dy;
-          if (distSq < linkDistSq) {
-            ctx.moveTo(pi.x, pi.y);
-            ctx.lineTo(pj.x, pj.y);
-          }
-        }
-      }
-      ctx.stroke();
-
-      animationFrameId = requestAnimationFrame(animate);
-    };
-
-    animate();
-
-    return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseleave', handleMouseLeave);
-      window.removeEventListener('click', handleWindowClick);
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="fixed inset-0 pointer-events-none z-0"
-      style={{ background: 'var(--bg-dark)' }}
-    />
-  );
-};
-
-/**
- * 2. GradeGuide TerminalBackground Component
- */
-export const TerminalBackground: React.FC = () => {
-  const [logs, setLogs] = useState<string[]>([
-    '> [INIT] AegisNet NIDS Core & Calibrated Random Forest ready.',
-    '> [OK] Isolation Forest benign p95 quantile reference loaded.',
-    '> [XAI] TreeSHAP additive decision-path engine online.',
-  ]);
-
-  useEffect(() => {
-    const commands = [
-      'Evaluating incoming CICFlowMeter 24-feature vector...',
-      '[OK] Platt sigmoid calibration ECE verified (0.0063).',
-      'Computing normalized Shannon entropy H(p)/ln(K)...',
-      'Probing Isolation Forest open-set decision boundary...',
-      '[WARN] Elevated IAT variance detected on TCP/8443 flow.',
-      'Synthesizing Suricata IDS & nftables containment rule...',
-      'Checking Population Stability Index (PSI) feature drift...',
-      '[OK] TreeSHAP local waterfall additivity verified.',
-    ];
-
-    const interval = setInterval(() => {
-      const randomCmd = commands[Math.floor(Math.random() * commands.length)];
-      const timestamp = new Date().toISOString().split('T')[1].substring(0, 8);
-      setLogs((prev) => [...prev.slice(-8), `> [${timestamp}] ${randomCmd}`]);
-    }, 4500);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  return (
-    <div className="terminal-bg-container">
-      {logs.map((log, i) => (
-        <div key={i}>{log}</div>
-      ))}
-    </div>
-  );
-};
-
-/**
- * 3. GradeGuide TypewriterText Component with Blinking Block Cursor (`█`)
- */
-export const TypewriterText: React.FC<{
-  text: string;
-  delay?: number;
-  className?: string;
-}> = ({ text, delay = 40, className = '' }) => {
-  const [currentText, setCurrentText] = useState('');
-  const [currentIndex, setCurrentIndex] = useState(0);
-
-  useEffect(() => {
-    setCurrentText('');
-    setCurrentIndex(0);
-  }, [text]);
-
-  useEffect(() => {
-    if (currentIndex < text.length) {
-      const timeout = setTimeout(() => {
-        setCurrentText((prev) => prev + text[currentIndex]);
-        setCurrentIndex((prev) => prev + 1);
-      }, delay);
-      return () => clearTimeout(timeout);
-    }
-  }, [currentIndex, delay, text]);
-
-  return (
-    <span className={className}>
-      {currentText}
-      <span className="inline-block ml-0.5 text-[#79c0ff] animate-pulse">
-        █
-      </span>
-    </span>
-  );
-};
-
-/**
- * 4. GradeGuide MagneticButton Component
+ * Clean button primitive (replaces magnetic pull physics with a quiet 140ms press response).
  */
 export const MagneticButton: React.FC<{
   children: React.ReactNode;
@@ -461,38 +64,13 @@ export const MagneticButton: React.FC<{
   disabled = false,
   type = 'button',
 }) => {
-  const ref = useRef<HTMLButtonElement | null>(null);
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!ref.current || disabled) return;
-    const rect = ref.current.getBoundingClientRect();
-    const x = e.clientX - rect.left - rect.width / 2;
-    const y = e.clientY - rect.top - rect.height / 2;
-    setPosition({ x: x * 0.32, y: y * 0.32 });
-  };
-
-  const handleMouseLeave = () => {
-    setPosition({ x: 0, y: 0 });
-  };
-
   return (
     <button
-      ref={ref}
       type={type}
       disabled={disabled}
       title={title}
       onClick={onClick}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className={className}
-      style={{
-        transform: `translate(${position.x}px, ${position.y}px)`,
-        transition:
-          position.x === 0
-            ? 'transform 0.45s cubic-bezier(0.3, 0, 0.5, 1)'
-            : 'none',
-      }}
+      className={`active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ${className}`}
     >
       {children}
     </button>
@@ -500,7 +78,18 @@ export const MagneticButton: React.FC<{
 };
 
 /**
- * 5. GradeGuide ScoreRing Animated SVG Circular Gauge with Liquid Colour Squishing & Shaking
+ * Clean static inline text (replaces looping typewriter animation and blinking block cursor).
+ */
+export const TypewriterText: React.FC<{
+  text: string;
+  delay?: number;
+  className?: string;
+}> = ({ text, className = '' }) => {
+  return <span className={className}>{text}</span>;
+};
+
+/**
+ * Precision Circular Telemetry Gauge (flat hairline track, crisp arc, tabular readout).
  */
 export const ScoreRing: React.FC<{
   score: number;
@@ -513,48 +102,34 @@ export const ScoreRing: React.FC<{
   score,
   label,
   sublabel,
-  size = 94,
-  strokeWidth = 7,
+  size = 84,
+  strokeWidth = 6,
   color,
 }) => {
   const clamped = Math.max(0, Math.min(100, score));
   const radius = (size - strokeWidth) / 2;
-  const innerRadius = radius - strokeWidth * 0.7;
   const circumference = radius * 2 * Math.PI;
   const offset = circumference - (clamped / 100) * circumference;
   const activeColor =
     color ||
-    (clamped >= 80
-      ? '#39d353'
-      : clamped >= 50
-      ? '#79c0ff'
-      : '#f85149');
+    (clamped >= 80 ? '#4cc38a' : clamped >= 50 ? '#5e9eff' : '#e5484d');
 
   return (
-    <div className="flex items-center gap-3.5 squish-ring-card p-1.5 rounded-lg">
+    <div className="flex items-center gap-4">
       <div
-        style={{ position: 'relative', width: size, height: size }}
-        className="shrink-0"
+        style={{ width: size, height: size }}
+        className="relative shrink-0"
       >
         <svg
           width={size}
           height={size}
-          className="squish-ring-svg relative z-10"
+          style={{ transform: 'rotate(-90deg)' }}
         >
           <circle
             cx={size / 2}
             cy={size / 2}
-            r={innerRadius}
-            stroke={activeColor}
-            strokeOpacity="0.22"
-            strokeWidth={1}
-            fill="none"
-          />
-          <circle
-            cx={size / 2}
-            cy={size / 2}
             r={radius}
-            stroke="rgba(255,255,255,0.08)"
+            stroke="rgba(237, 237, 237, 0.08)"
             strokeWidth={strokeWidth}
             fill="none"
           />
@@ -567,22 +142,25 @@ export const ScoreRing: React.FC<{
             fill="none"
             strokeDasharray={circumference}
             strokeDashoffset={offset}
-            style={{ transition: 'stroke-dashoffset 1.2s ease-out' }}
+            style={{
+              transition:
+                'stroke-dashoffset 500ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
             strokeLinecap="round"
           />
         </svg>
-        <div className="absolute inset-0 z-20 flex items-center justify-center">
-          <span className="text-xs font-mono font-bold text-white">
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="text-sm font-mono font-medium text-[#ededed] tabular-nums">
             {clamped.toFixed(1)}%
           </span>
         </div>
       </div>
       <div className="min-w-0">
-        <div className="text-xs font-heading font-semibold text-white truncate">
+        <div className="text-sm font-medium text-[#ededed] truncate">
           {label}
         </div>
         {sublabel && (
-          <div className="text-[11px] text-[#8b949e] mt-0.5 leading-snug">
+          <div className="text-xs text-[#85858b] mt-0.5 leading-snug">
             {sublabel}
           </div>
         )}
@@ -592,7 +170,7 @@ export const ScoreRing: React.FC<{
 };
 
 /**
- * 6. Interactive GradeGuide ActivityHeatmap (90-Day Telemetry Matrix) with Squishing & Shaking Colour Blocks
+ * 90-Day Telemetry Inspection Matrix (matte neutral ramp + muted sage intensity steps).
  */
 export const ActivityHeatmap: React.FC<{ totalEvents: number }> = ({
   totalEvents,
@@ -616,24 +194,23 @@ export const ActivityHeatmap: React.FC<{ totalEvents: number }> = ({
   }, [totalEvents]);
 
   const getColor = (val: number) => {
-    if (val === 0) return '#161b22';
-    if (val === 1) return '#0e4429';
-    if (val === 2) return '#006d32';
-    if (val === 3) return '#26a641';
-    return '#39d353';
+    if (val === 0) return '#232325';
+    if (val === 1) return '#1e352b';
+    if (val === 2) return '#285741';
+    if (val === 3) return '#388761';
+    return '#4cc38a';
   };
 
   return (
-    <div className="bg-[#0d1117] p-4 space-y-2.5">
+    <div className="aegis-card p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-heading font-semibold text-[#c9d1d9] flex items-center gap-2">
-          <Activity className="w-3.5 h-3.5 text-[#39d353]" />
-          Network Flow Inspection & Threat Triage Activity (90-Day Matrix)
+        <h3 className="text-sm font-medium text-[#ededed]">
+          Inspection activity across 90 windows
         </h3>
-        <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#8b949e]">
+        <div className="flex items-center gap-2 text-xs text-[#85858b]">
           {selectedCell ? (
-            <span className="text-[#56d364]">
-              Window #{selectedCell.index + 1}: {selectedCell.flows} flows verified (Level {selectedCell.level}/4)
+            <span className="font-mono text-[#ededed]">
+              Window {selectedCell.index + 1}: {selectedCell.flows} flows verified
             </span>
           ) : (
             <>
@@ -642,7 +219,7 @@ export const ActivityHeatmap: React.FC<{ totalEvents: number }> = ({
                 <span
                   key={lv}
                   style={{ backgroundColor: getColor(lv) }}
-                  className="w-2.5 h-2.5 rounded-[2px] inline-block border border-white/5"
+                  className="w-2.5 h-2.5 rounded-[3px] inline-block"
                 />
               ))}
               <span>More</span>
@@ -658,52 +235,40 @@ export const ActivityHeatmap: React.FC<{ totalEvents: number }> = ({
           gridAutoFlow: 'column',
           gap: '4px',
         }}
-        className="overflow-x-auto py-1"
+        className="overflow-x-auto pb-1"
       >
-        {cells.map((val, i) => {
-          const delay = ((i * 0.13) % 2.1).toFixed(2);
-          return (
-            <button
-              type="button"
-              key={i}
-              onClick={() =>
-                setSelectedCell({
-                  index: i,
-                  level: val,
-                  flows: val * 18 + (i % 7),
-                })
-              }
-              style={{
-                width: '13px',
-                height: '13px',
-                backgroundColor: getColor(val),
-                borderRadius: '3px',
-                animationDelay: `${delay}s`,
-                outline:
-                  selectedCell?.index === i
-                    ? '1.5px solid #79c0ff'
-                    : '1px solid rgba(255,255,255,0.04)',
-                outlineOffset: '-1px',
-              }}
-              className={`squish-cell ${val === 4 ? 'squish-cell-peak' : ''} cursor-pointer`}
-              title={`Click to inspect Window #${i + 1}: ${val * 18} flows verified`}
-            />
-          );
-        })}
+        {cells.map((val, i) => (
+          <button
+            type="button"
+            key={i}
+            onClick={() =>
+              setSelectedCell({
+                index: i,
+                level: val,
+                flows: val * 18 + (i % 7),
+              })
+            }
+            style={{
+              width: '12px',
+              height: '12px',
+              backgroundColor: getColor(val),
+              borderRadius: '3px',
+            }}
+            className={`cursor-pointer transition-opacity duration-150 hover:opacity-80 ${
+              selectedCell?.index === i
+                ? 'ring-1 ring-[#ededed] ring-offset-1 ring-offset-[#19191b]'
+                : ''
+            }`}
+            title={`Window ${i + 1}: ${val * 18} flows verified`}
+          />
+        ))}
       </div>
     </div>
   );
 };
 
 /**
- * 7. Zero-Thrash Cursor Spotlight Engine (Disabled per-frame DOM style mutation for 60fps smoothness)
- */
-export const useGlobalGlassCursorEngine = () => {
-  // No-op: removed per-frame getBoundingClientRect() + CSS variable radial-gradient repaints
-};
-
-/**
- * 8. Smooth JavaScript Ease-Out Counter Hook
+ * Smooth ease-out counter tween for changed metric figures.
  */
 export const AnimatedMetric: React.FC<{
   value: number;
@@ -716,7 +281,7 @@ export const AnimatedMetric: React.FC<{
   decimals = 0,
   suffix = '',
   prefix = '',
-  durationMs = 520,
+  durationMs = 420,
 }) => {
   const [display, setDisplay] = useState<number>(value);
   const prevRef = useRef<number>(value);
@@ -752,7 +317,7 @@ export const AnimatedMetric: React.FC<{
       : Math.round(display).toLocaleString();
 
   return (
-    <span>
+    <span className="tabular-nums">
       {prefix}
       {formatted}
       {suffix}
@@ -761,7 +326,7 @@ export const AnimatedMetric: React.FC<{
 };
 
 /**
- * 9. Floating Cursor-Following Forensic HUD Card on Flow Row Hover
+ * Quiet forensic preview popover on desktop row hover.
  */
 export const FlowHoverHud: React.FC<{
   event: NetworkEventRecord | null;
@@ -772,106 +337,66 @@ export const FlowHoverHud: React.FC<{
 
   const winW = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const winH = typeof window !== 'undefined' ? window.innerHeight : 800;
-  const left = Math.min(winW - 350, Math.max(16, x + 20));
-  const top = Math.min(winH - 230, Math.max(16, y - 30));
+  const left = Math.min(winW - 336, Math.max(16, x + 16));
+  const top = Math.min(winH - 220, Math.max(16, y - 24));
 
   return (
     <div
-      style={{
-        transform: `translate3d(${left}px, ${top}px, 0)`,
-      }}
-      className="hidden md:block fixed top-0 left-0 z-50 w-80 pointer-events-none glass-modal rounded-[6px] p-3.5 space-y-2.5 text-[11px] font-mono transition-transform duration-75 ease-out"
+      style={{ transform: `translate3d(${left}px, ${top}px, 0)` }}
+      className="hidden md:block fixed top-0 left-0 z-50 w-80 pointer-events-none aegis-modal p-4 space-y-3 text-xs"
     >
-      <div className="flex items-center justify-between border-b border-white/10 pb-2">
-        <span className="text-[#79c0ff] font-semibold">{event.event_uid}</span>
-        <div className="flex items-center gap-1.5">
+      <div className="flex items-center justify-between border-b border-[rgba(237,237,237,0.08)] pb-2.5">
+        <span className="font-mono font-medium text-[#ededed]">
+          {event.event_uid}
+        </span>
+        <div className="flex items-center gap-2">
           <TriageBadge category={event.triage_category} />
           <SeverityBadge severity={event.severity} />
         </div>
       </div>
 
-      <div className="px-2 py-1.5 rounded-[4px] bg-black/50 border border-white/10 flex items-center justify-between text-[10px]">
-        <span className="text-slate-200">
+      <div className="px-3 py-2 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.08)] flex items-center justify-between font-mono text-[11px]">
+        <span className="text-[#a1a1a6]">
           {event.src_ip}:{event.src_port}
         </span>
-        <span className="text-[#d2a8ff]">──[{event.protocol}]──►</span>
-        <span className="text-white font-semibold">
+        <span className="text-[#85858b]">{event.protocol}</span>
+        <span className="text-[#ededed]">
           {event.dst_ip}:{event.dst_port}
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 text-[10px]">
-        <div className="space-y-0.5">
-          <div className="flex justify-between text-slate-400">
-            <span>CONF P(y|x)</span>
-            <span className="text-[#79c0ff]">
-              {(event.supervised_confidence * 100).toFixed(1)}%
-            </span>
-          </div>
-          <div className="h-1 bg-slate-900 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#79c0ff]"
-              style={{ width: `${event.supervised_confidence * 100}%` }}
-            />
-          </div>
+      <div className="grid grid-cols-2 gap-3 font-mono text-[11px]">
+        <div className="flex justify-between">
+          <span className="text-[#85858b]">Confidence</span>
+          <span className="text-[#ededed]">
+            {(event.supervised_confidence * 100).toFixed(1)}%
+          </span>
         </div>
-
-        <div className="space-y-0.5">
-          <div className="flex justify-between text-slate-400">
-            <span>ATTACK MASS</span>
-            <span className="text-[#ff7b72]">
-              {(event.known_attack_probability * 100).toFixed(1)}%
-            </span>
-          </div>
-          <div className="h-1 bg-slate-900 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#ff7b72]"
-              style={{ width: `${event.known_attack_probability * 100}%` }}
-            />
-          </div>
+        <div className="flex justify-between">
+          <span className="text-[#85858b]">Attack mass</span>
+          <span className="text-[#ededed]">
+            {(event.known_attack_probability * 100).toFixed(1)}%
+          </span>
         </div>
-
-        <div className="space-y-0.5">
-          <div className="flex justify-between text-slate-400">
-            <span>ENTROPY H(p)</span>
-            <span className="text-[#d2a8ff]">
-              {event.predictive_entropy.toFixed(3)}
-            </span>
-          </div>
-          <div className="h-1 bg-slate-900 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#d2a8ff]"
-              style={{ width: `${event.predictive_entropy * 100}%` }}
-            />
-          </div>
+        <div className="flex justify-between">
+          <span className="text-[#85858b]">Entropy</span>
+          <span className="text-[#ededed]">
+            {event.predictive_entropy.toFixed(3)}
+          </span>
         </div>
-
-        <div className="space-y-0.5">
-          <div className="flex justify-between text-slate-400">
-            <span>IF ANOMALY</span>
-            <span className="text-amber-300">
-              p{event.anomaly_percentile.toFixed(1)}
-            </span>
-          </div>
-          <div className="h-1 bg-slate-900 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-amber-400"
-              style={{ width: `${event.anomaly_percentile}%` }}
-            />
-          </div>
+        <div className="flex justify-between">
+          <span className="text-[#85858b]">IF percentile</span>
+          <span className="text-[#ededed]">
+            p{event.anomaly_percentile.toFixed(1)}
+          </span>
         </div>
       </div>
 
       {event.rationale_text && (
-        <div className="text-[10px] text-slate-300 line-clamp-2 border-t border-white/10 pt-1.5 leading-relaxed">
+        <p className="text-xs text-[#a1a1a6] line-clamp-2 border-t border-[rgba(237,237,237,0.08)] pt-2.5 leading-relaxed">
           {event.rationale_text}
-        </div>
+        </p>
       )}
-
-      <div className="text-[9px] text-slate-400 flex justify-between pt-0.5">
-        <span>CLASS: {event.predicted_label}</span>
-        <span className="text-[#79c0ff]">[CLICK TO INSPECT →]</span>
-      </div>
     </div>
   );
 };

@@ -12,6 +12,22 @@ export type ReviewStatus =
   | 'FALSE_POSITIVE'
   | 'ESCALATED';
 
+export type OperatorRole =
+  | 'SOC_ANALYST'
+  | 'THREAT_HUNTER'
+  | 'SECURITY_ENGINEER'
+  | 'SOC_ADMIN';
+
+export interface OperatorUser {
+  id: number;
+  operator_id: string;
+  full_name: string;
+  email: string;
+  role: OperatorRole;
+  created_at: string;
+  last_login_at: string | null;
+}
+
 export interface ShapContributor {
   feature: string;
   description: string;

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Settings, Save, Trash2, CheckCircle2 } from 'lucide-react';
+import { Save, Trash2, CheckCircle2 } from 'lucide-react';
 import { aegisApi } from '../api/client';
 
 interface Props {
@@ -43,68 +43,69 @@ export const SettingsScreen: React.FC<Props> = ({ onSettingsChanged }) => {
 
   if (!cfg) {
     return (
-      <div className="p-8 text-sm text-slate-400 font-mono">
+      <div className="p-6 text-sm text-[#85858b]">
         Loading detection thresholds and runtime settings...
       </div>
     );
   }
 
   return (
-    <div className="max-w-6xl w-full mx-auto space-y-6 py-2">
+    <div className="max-w-5xl w-full mx-auto space-y-6 animate-enter">
       {savedBanner && (
-        <div className="bg-emerald-950/50 border border-emerald-500/40 rounded-lg p-3.5 flex items-center justify-center gap-2.5 text-xs text-emerald-200 font-mono">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        <div className="bg-[#4cc38a]/10 border border-[#4cc38a]/35 rounded-xl px-4 py-3 flex items-center justify-center gap-2.5 text-xs text-[#ededed]">
+          <CheckCircle2
+            className="w-4 h-4 text-[#4cc38a] shrink-0"
+            strokeWidth={1.5}
+          />
           <span>
-            Runtime detection, uncertainty, and drift thresholds persisted to database.
+            Runtime detection, uncertainty, and drift thresholds saved to database
           </span>
         </div>
       )}
 
-      <form
-        onSubmit={handleSave}
-        className="bg-[#0d1117] border border-[#21262d] rounded-lg p-6 md:p-8 space-y-6"
-      >
-        <div className="flex flex-col items-center justify-center text-center gap-1.5 border-b border-[#21262d] pb-4">
-          <div className="flex items-center gap-2">
-            <Settings className="w-4 h-4 text-sky-400" />
-            <h3 className="text-base font-heading font-semibold text-slate-100">
-              Decision Engine, Uncertainty & Anomaly Thresholds
-            </h3>
-          </div>
-          <p className="text-xs text-slate-400 font-mono">
-            Configure supervised confidence (τ_c), Shannon entropy (τ_H), Isolation Forest open-set quantile (τ_IF), and PSI drift boundaries
+      <form onSubmit={handleSave} className="aegis-card p-6 sm:p-8 space-y-6">
+        <div className="text-center border-b border-[rgba(237,237,237,0.08)] pb-5 space-y-1">
+          <h2 className="text-lg font-medium text-[#ededed]">
+            Decision engine, uncertainty and anomaly thresholds
+          </h2>
+          <p className="text-xs text-[#85858b]">
+            Configure supervised confidence (τ_c), Shannon entropy (τ_H),
+            Isolation Forest quantile (τ_IF), and PSI drift ceilings
           </p>
         </div>
 
         {aiCopilot && (
-          <div className="p-3.5 rounded bg-[#161b22]/80 border border-[#21262d] flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
-            <div>
-              <div className="text-slate-200 font-semibold">
-                FIREWORKS AI SOC BRIEFING INTEGRATION (.env)
+          <div className="p-4 rounded-xl bg-[#141415] border border-[rgba(237,237,237,0.08)] flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="text-sm font-medium text-[#ededed]">
+                Fireworks AI incident briefing
               </div>
-              <div className="text-slate-400 text-[11px] mt-0.5">
-                Model: {aiCopilot.model} | Key: {aiCopilot.masked_api_key}
+              <div className="text-xs font-mono text-[#85858b]">
+                {aiCopilot.model} · Key {aiCopilot.masked_api_key}
               </div>
             </div>
-            <span
-              className={`px-2.5 py-1 rounded border ${
-                aiCopilot.fireworks_configured
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
-                  : 'bg-slate-800 text-slate-400 border-slate-700'
-              }`}
-            >
+            <span className="inline-flex items-center gap-2 text-xs font-mono text-[#a1a1a6]">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  aiCopilot.fireworks_configured
+                    ? 'bg-[#4cc38a]'
+                    : 'bg-[#85858b]'
+                }`}
+              />
               {aiCopilot.fireworks_configured
-                ? 'CONNECTED (ENV SECRET)'
-                : 'LOCAL DETERMINISTIC MODE'}
+                ? 'Connected via environment secret'
+                : 'Local deterministic fallback'}
             </span>
           </div>
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-1.5">
-            <label className="text-xs font-mono text-slate-200 flex justify-between">
-              <span>SUPERVISED CONFIDENCE THRESHOLD (τ_c)</span>
-              <span className="text-sky-300">{cfg.confidence_threshold}</span>
+            <label className="text-xs text-[#a1a1a6] flex justify-between">
+              <span>Supervised confidence threshold (τ_c)</span>
+              <span className="font-mono text-[#ededed]">
+                {cfg.confidence_threshold}
+              </span>
             </label>
             <input
               type="number"
@@ -115,17 +116,19 @@ export const SettingsScreen: React.FC<Props> = ({ onSettingsChanged }) => {
               onChange={(e) =>
                 setCfg({ ...cfg, confidence_threshold: Number(e.target.value) })
               }
-              className="w-full bg-[#090c10] border border-[#21262d] rounded px-3 py-2 text-xs font-mono text-slate-200"
+              className="aegis-input w-full h-10 px-3 text-sm font-mono"
             />
-            <p className="text-[11px] text-slate-400 leading-relaxed">
+            <p className="text-xs text-[#85858b] leading-relaxed">
               {docs.confidence_threshold}
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-mono text-slate-200 flex justify-between">
-              <span>SHANNON ENTROPY UNCERTAINTY CEILING (τ_H)</span>
-              <span className="text-amber-300">{cfg.entropy_threshold}</span>
+            <label className="text-xs text-[#a1a1a6] flex justify-between">
+              <span>Shannon entropy ceiling (τ_H)</span>
+              <span className="font-mono text-[#ededed]">
+                {cfg.entropy_threshold}
+              </span>
             </label>
             <input
               type="number"
@@ -136,17 +139,17 @@ export const SettingsScreen: React.FC<Props> = ({ onSettingsChanged }) => {
               onChange={(e) =>
                 setCfg({ ...cfg, entropy_threshold: Number(e.target.value) })
               }
-              className="w-full bg-[#090c10] border border-[#21262d] rounded px-3 py-2 text-xs font-mono text-slate-200"
+              className="aegis-input w-full h-10 px-3 text-sm font-mono"
             />
-            <p className="text-[11px] text-slate-400 leading-relaxed">
+            <p className="text-xs text-[#85858b] leading-relaxed">
               {docs.entropy_threshold}
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-mono text-slate-200 flex justify-between">
-              <span>ISOLATION FOREST ANOMALY PERCENTILE (τ_IF)</span>
-              <span className="text-purple-300">
+            <label className="text-xs text-[#a1a1a6] flex justify-between">
+              <span>Isolation Forest anomaly percentile (τ_IF)</span>
+              <span className="font-mono text-[#ededed]">
                 p{cfg.anomaly_percentile_threshold}
               </span>
             </label>
@@ -162,17 +165,17 @@ export const SettingsScreen: React.FC<Props> = ({ onSettingsChanged }) => {
                   anomaly_percentile_threshold: Number(e.target.value),
                 })
               }
-              className="w-full bg-[#090c10] border border-[#21262d] rounded px-3 py-2 text-xs font-mono text-slate-200"
+              className="aegis-input w-full h-10 px-3 text-sm font-mono"
             />
-            <p className="text-[11px] text-slate-400 leading-relaxed">
+            <p className="text-xs text-[#85858b] leading-relaxed">
               {docs.anomaly_percentile_threshold}
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-mono text-slate-200 flex justify-between">
-              <span>MAX EAGER SHAP EXPLANATIONS PER BATCH</span>
-              <span className="text-slate-300">
+            <label className="text-xs text-[#a1a1a6] flex justify-between">
+              <span>Max eager SHAP explanations per batch</span>
+              <span className="font-mono text-[#ededed]">
                 {cfg.max_shap_rows_per_batch}
               </span>
             </label>
@@ -187,16 +190,20 @@ export const SettingsScreen: React.FC<Props> = ({ onSettingsChanged }) => {
                   max_shap_rows_per_batch: Number(e.target.value),
                 })
               }
-              className="w-full bg-[#090c10] border border-[#21262d] rounded px-3 py-2 text-xs font-mono text-slate-200"
+              className="aegis-input w-full h-10 px-3 text-sm font-mono"
             />
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              All non-benign detections always receive immediate TreeSHAP explanations; benign events beyond this batch cap are explained on demand when inspected.
+            <p className="text-xs text-[#85858b] leading-relaxed">
+              Non-benign detections always receive immediate TreeSHAP
+              explanations; benign events beyond this cap explain on demand.
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-mono text-slate-200">
-              PSI WARNING DRIFT THRESHOLD
+            <label className="text-xs text-[#a1a1a6] flex justify-between">
+              <span>PSI warning drift threshold</span>
+              <span className="font-mono text-[#ededed]">
+                {cfg.drift_psi_warning_threshold}
+              </span>
             </label>
             <input
               type="number"
@@ -210,16 +217,19 @@ export const SettingsScreen: React.FC<Props> = ({ onSettingsChanged }) => {
                   drift_psi_warning_threshold: Number(e.target.value),
                 })
               }
-              className="w-full bg-[#090c10] border border-[#21262d] rounded px-3 py-2 text-xs font-mono text-slate-200"
+              className="aegis-input w-full h-10 px-3 text-sm font-mono"
             />
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-[#85858b]">
               {docs.drift_psi_warning_threshold}
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-mono text-slate-200">
-              PSI CRITICAL DRIFT THRESHOLD
+            <label className="text-xs text-[#a1a1a6] flex justify-between">
+              <span>PSI critical drift threshold</span>
+              <span className="font-mono text-[#ededed]">
+                {cfg.drift_psi_critical_threshold}
+              </span>
             </label>
             <input
               type="number"
@@ -233,15 +243,15 @@ export const SettingsScreen: React.FC<Props> = ({ onSettingsChanged }) => {
                   drift_psi_critical_threshold: Number(e.target.value),
                 })
               }
-              className="w-full bg-[#090c10] border border-[#21262d] rounded px-3 py-2 text-xs font-mono text-slate-200"
+              className="aegis-input w-full h-10 px-3 text-sm font-mono"
             />
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-[#85858b]">
               {docs.drift_psi_critical_threshold}
             </p>
           </div>
         </div>
 
-        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-2">
+        <label className="flex items-center gap-2.5 text-xs text-[#a1a1a6] cursor-pointer pt-2">
           <input
             type="checkbox"
             checked={Boolean(cfg.auto_escalate_critical_anomalies)}
@@ -251,28 +261,31 @@ export const SettingsScreen: React.FC<Props> = ({ onSettingsChanged }) => {
                 auto_escalate_critical_anomalies: e.target.checked,
               })
             }
-            className="rounded border-slate-700 bg-slate-900"
+            className="rounded border-[rgba(237,237,237,0.2)] bg-[#141415]"
           />
-          Automatically mark CRITICAL severity `ANOMALOUS_UNKNOWN` events as `ESCALATED`
+          <span>
+            Automatically escalate critical open-set anomalies for immediate
+            analyst review
+          </span>
         </label>
 
-        <div className="flex items-center justify-between border-t border-[#21262d] pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(237,237,237,0.08)] pt-5">
           <button
             type="button"
             onClick={handleClearEvents}
-            className="px-3.5 py-2 text-xs font-mono text-red-300 bg-red-500/10 border border-red-500/30 rounded hover:bg-red-500/20 inline-flex items-center gap-1.5 transition"
+            className="h-9 px-3.5 rounded-lg text-xs text-[#e5484d] bg-[#e5484d]/10 hover:bg-[#e5484d]/15 border border-[#e5484d]/30 inline-flex items-center gap-2 transition-colors"
           >
-            <Trash2 className="w-3.5 h-3.5" />
-            Purge Analyzed Event Log (Test Empty State)
+            <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+            <span>Clear analyzed event log</span>
           </button>
 
           <button
             type="submit"
             disabled={saving}
-            className="px-5 py-2 text-xs font-mono font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 rounded hover:bg-sky-500/30 inline-flex items-center gap-1.5 transition"
+            className="btn-primary h-9 px-5 text-xs inline-flex items-center gap-2 disabled:opacity-50"
           >
-            <Save className="w-3.5 h-3.5" />
-            {saving ? 'Saving...' : 'Save Configuration'}
+            <Save className="w-4 h-4" strokeWidth={1.5} />
+            <span>{saving ? 'Saving...' : 'Save configuration'}</span>
           </button>
         </div>
       </form>

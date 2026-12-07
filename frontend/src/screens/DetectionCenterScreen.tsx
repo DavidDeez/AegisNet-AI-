@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
-import { Upload, Play, Sliders, AlertCircle, FileSpreadsheet, Download, Zap } from 'lucide-react';
+import {
+  Upload,
+  Play,
+  Sliders,
+  AlertCircle,
+  FileSpreadsheet,
+  Download,
+} from 'lucide-react';
 import { aegisApi } from '../api/client';
 import type { DetectionBatchResult, NetworkEventRecord } from '../types/aegis';
 import { SeverityBadge, TriageBadge } from '../components/Badge';
@@ -15,7 +22,7 @@ const PRESET_FLOW_PROFILES: Record<
   { label: string; description: string; payload: Record<string, any> }
 > = {
   dos_hulk: {
-    label: 'DoS Hulk HTTP Flood',
+    label: 'DoS Hulk HTTP flood',
     description: 'High packet-rate HTTP GET flood on TCP/80.',
     payload: {
       src_ip: '172.16.0.108',
@@ -48,8 +55,8 @@ const PRESET_FLOW_PROFILES: Record<
     },
   },
   port_scan: {
-    label: 'TCP SYN PortScan Probe',
-    description: 'Single-packet SYN/RST port probe with 6-byte payload.',
+    label: 'TCP SYN port scan probe',
+    description: 'Single-packet SYN/RST probe with 6-byte payload.',
     payload: {
       src_ip: '172.16.0.135',
       dst_ip: '192.168.10.51',
@@ -81,7 +88,7 @@ const PRESET_FLOW_PROFILES: Record<
     },
   },
   unseen_botnet_c2: {
-    label: 'Unseen C2 Beacon (Open-Set Holdout)',
+    label: 'Unseen C2 beacon (open-set holdout)',
     description: 'Periodic C2 beacon on TCP/8443 excluded from RF training.',
     payload: {
       src_ip: '192.168.10.114',
@@ -114,7 +121,7 @@ const PRESET_FLOW_PROFILES: Record<
     },
   },
   mitm_relay: {
-    label: 'MITM ARP-Relay & TLS Downgrade',
+    label: 'MITM ARP-relay and TLS downgrade',
     description: 'Double-hop IAT jitter, 128B window resize, and RST/PSH spikes.',
     payload: {
       src_ip: '192.168.1.44',
@@ -147,7 +154,7 @@ const PRESET_FLOW_PROFILES: Record<
     },
   },
   benign_https: {
-    label: 'Benign TLS 1.3 Session',
+    label: 'Benign TLS 1.3 session',
     description: 'Nominal HTTPS transaction on TCP/443.',
     payload: {
       src_ip: '192.168.10.25',
@@ -185,7 +192,9 @@ export const DetectionCenterScreen: React.FC<Props> = ({
   onBatchAnalyzed,
   onInspectEvent,
 }) => {
-  const [subTab, setSubTab] = useState<'csv' | 'benchmark' | 'probe' | 'results'>('csv');
+  const [subTab, setSubTab] = useState<'csv' | 'benchmark' | 'probe' | 'results'>(
+    'csv'
+  );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [deduplicate, setDeduplicate] = useState(true);
   const [sliceSize, setSliceSize] = useState(60);
@@ -294,75 +303,86 @@ export const DetectionCenterScreen: React.FC<Props> = ({
   };
 
   return (
-    <div className="space-y-5 max-w-6xl mx-auto">
-      <FlowHoverHud
-        event={hoveredEvent}
-        x={cursorPos.x}
-        y={cursorPos.y}
-      />
+    <div className="space-y-6 animate-enter">
+      <FlowHoverHud event={hoveredEvent} x={cursorPos.x} y={cursorPos.y} />
 
       {error && (
-        <div className="bg-red-950/50 border border-red-500/40 rounded-[3px] p-3 flex items-center gap-2.5 text-xs font-mono text-red-200">
-          <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-          <span>[INGEST_FAULT] {error}</span>
+        <div className="bg-[#e5484d]/10 border border-[#e5484d]/35 rounded-xl p-4 flex items-center gap-3 text-xs text-[#ededed]">
+          <AlertCircle
+            className="w-4 h-4 text-[#e5484d] shrink-0"
+            strokeWidth={1.5}
+          />
+          <span>{error}</span>
         </div>
       )}
 
-      {/* GradeGuide Sub-Navigation Bar (.nav-tab) */}
+      {/* Sub-Navigation Tabs */}
       <div className="nav-container">
-        <div
+        <button
+          type="button"
           className={`nav-tab ${subTab === 'csv' ? 'active' : ''}`}
           onClick={() => setSubTab('csv')}
         >
-          1. CSV Dataset Upload
-        </div>
-        <div
+          CSV dataset upload
+        </button>
+        <button
+          type="button"
           className={`nav-tab ${subTab === 'benchmark' ? 'active' : ''}`}
           onClick={() => setSubTab('benchmark')}
         >
-          2. CIC-IDS2017 Benchmark Slice
-        </div>
-        <div
+          Benchmark slice
+        </button>
+        <button
+          type="button"
           className={`nav-tab ${subTab === 'probe' ? 'active' : ''}`}
           onClick={() => setSubTab('probe')}
         >
-          3. Single-Flow Vector Probe
-        </div>
+          Single-flow probe
+        </button>
         {result && (
-          <div
+          <button
+            type="button"
             className={`nav-tab ${subTab === 'results' ? 'active' : ''}`}
             onClick={() => setSubTab('results')}
           >
-            4. Scored Batch Output ({result.events.length})
-          </div>
+            Scored batch ({result.events.length})
+          </button>
         )}
       </div>
 
-      {/* TAB 1: CSV Capture Ingest + Direct Sample CSV Downloads */}
+      {/* TAB 1: CSV Upload + Sample CSV Downloads */}
       {subTab === 'csv' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleUploadCsv}
-            className="bg-[#0d1117] border border-white/10 rounded flex flex-col justify-between"
+            className="lg:col-span-5 aegis-card flex flex-col justify-between"
           >
             <div>
-              <div className="px-5 py-3.5 border-b border-white/[0.07] flex items-center justify-between font-mono">
-                <span className="text-xs font-semibold text-slate-200">
-                  INGEST // PCAP_FLOW_CSV
+              <div className="px-5 py-4 border-b border-[rgba(237,237,237,0.08)] flex items-center justify-between">
+                <span className="text-sm font-medium text-[#ededed]">
+                  Upload flow CSV
                 </span>
-                <Upload className="w-4 h-4 text-[#79c0ff]" />
+                <Upload
+                  className="w-4 h-4 text-[#85858b]"
+                  strokeWidth={1.5}
+                />
               </div>
 
-              <div className="p-6 space-y-4">
-                <label className="block border border-dashed border-white/20 hover:border-[#79c0ff] rounded-[6px] p-8 text-center cursor-pointer bg-[#090c10] transition">
-                  <FileSpreadsheet className="w-7 h-7 text-[#79c0ff] mx-auto mb-2" />
-                  <span className="text-sm text-slate-100 font-mono block truncate">
+              <div className="p-5 space-y-4">
+                <label className="block border border-dashed border-[rgba(237,237,237,0.16)] hover:border-[rgba(237,237,237,0.3)] rounded-xl p-8 text-center cursor-pointer bg-[#141415] transition-colors">
+                  <FileSpreadsheet
+                    className="w-6 h-6 text-[#85858b] mx-auto mb-3"
+                    strokeWidth={1.5}
+                  />
+                  <span className="text-sm text-[#ededed] block truncate">
                     {selectedFile
-                      ? `${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`
-                      : 'SELECT CICFLOWMETER / NETFLOW .CSV'}
+                      ? `${selectedFile.name} (${(
+                          selectedFile.size / 1024
+                        ).toFixed(1)} KB)`
+                      : 'Select a CICFlowMeter or NetFlow CSV file'}
                   </span>
-                  <span className="text-[11px] font-mono text-slate-500 block mt-1.5">
-                    MAX 50 MB // AUTO-SANITIZES NaN & INF
+                  <span className="text-xs text-[#85858b] block mt-1">
+                    Up to 50 MB · Automatically sanitizes NaN and Infinity
                   </span>
                   <input
                     type="file"
@@ -374,109 +394,105 @@ export const DetectionCenterScreen: React.FC<Props> = ({
                   />
                 </label>
 
-                <label className="flex items-center gap-2 text-xs font-mono text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-2.5 text-xs text-[#a1a1a6] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={deduplicate}
                     onChange={(e) => setDeduplicate(e.target.checked)}
-                    className="rounded-[2px] border-slate-700 bg-slate-900"
+                    className="rounded border-[rgba(237,237,237,0.2)] bg-[#141415]"
                   />
-                  DROP DUPLICATE FLOW VECTORS
+                  <span>Drop duplicate flow vectors before scoring</span>
                 </label>
               </div>
             </div>
 
-            <div className="p-6 pt-0">
+            <div className="p-5 pt-0">
               <button
                 type="submit"
                 disabled={!selectedFile || busy}
-                className="w-full py-2.5 px-4 text-xs font-mono font-medium rounded-[6px] bg-[#21262d] text-white border border-[#30363d] hover:border-[#79c0ff] disabled:opacity-40 transition"
+                className="btn-primary w-full h-10 px-4 text-xs disabled:opacity-40"
               >
-                {busy ? 'RUNNING PIPELINE...' : 'EXEC // VALIDATE & SCORE CSV'}
+                {busy ? 'Scoring batch...' : 'Validate and score CSV'}
               </button>
             </div>
           </form>
 
           {/* Ready-to-Download Sample CSV Files Panel */}
-          <div className="bg-[#0d1117] border border-white/10 rounded flex flex-col justify-between">
-            <div>
-              <div className="px-5 py-3.5 border-b border-white/[0.07] flex items-center justify-between font-mono">
-                <span className="text-xs font-semibold text-slate-200">
-                  SAMPLE TEST DATASETS // DOWNLOAD OR 1-CLICK SCORE
-                </span>
-                <Download className="w-4 h-4 text-[#56d364]" />
-              </div>
+          <div className="lg:col-span-7 aegis-card flex flex-col">
+            <div className="px-5 py-4 border-b border-[rgba(237,237,237,0.08)] flex items-center justify-between">
+              <span className="text-sm font-medium text-[#ededed]">
+                Sample test datasets
+              </span>
+              <span className="text-xs text-[#85858b]">
+                Download or score immediately
+              </span>
+            </div>
 
-              <div className="p-5 space-y-2.5">
-                {[
-                  {
-                    file: '1_mixed_soc_capture_120_flows.csv',
-                    title: '1. Mixed SOC Enterprise & Attack Capture (120 Flows)',
-                    desc: 'Includes DDoS_Hulk, PortScan, SSH_Patator, Botnet, WebAttack & Benign flows.',
-                    badge: '28.5 KB',
-                  },
-                  {
-                    file: '2_unseen_mitm_and_c2_anomalies.csv',
-                    title: '2. Unseen MITM & Covert C2 Beacons (60 Flows)',
-                    desc: 'Zero-day-like flows designed to trigger Isolation Forest ANOMALOUS_UNKNOWN detections.',
-                    badge: '9.5 KB',
-                  },
-                  {
-                    file: '3_clean_enterprise_baseline.csv',
-                    title: '3. Clean Enterprise HTTPS/DNS Baseline (80 Flows)',
-                    desc: 'Normal office traffic to verify low false-positive rates.',
-                    badge: '14.5 KB',
-                  },
-                  {
-                    file: '4_my_live_windows_network_capture.csv',
-                    title: '4. Live Windows Host Socket Telemetry Capture',
-                    desc: 'Real active TCP/UDP connections captured from Windows netstat.',
-                    badge: '4.9 KB',
-                  },
-                ].map((sample) => (
-                  <div
-                    key={sample.file}
-                    className="p-3 rounded-[6px] bg-[#161b22]/85 border border-[#30363d] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-heading font-semibold text-[#f0f6fc] truncate">
-                          {sample.title}
-                        </span>
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-[#0d1117] text-[#8b949e] border border-[#30363d] shrink-0">
-                          {sample.badge}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-[#8b949e] mt-0.5">
-                        {sample.desc}
-                      </div>
+            <div className="divide-y divide-[rgba(237,237,237,0.06)]">
+              {[
+                {
+                  file: '1_mixed_soc_capture_120_flows.csv',
+                  title: 'Mixed SOC enterprise and attack capture',
+                  desc: '120 flows spanning DDoS Hulk, PortScan, SSH Patator, Botnet, WebAttack, and Benign.',
+                  size: '28.5 KB',
+                },
+                {
+                  file: '2_unseen_mitm_and_c2_anomalies.csv',
+                  title: 'Unseen MITM and covert C2 beacons',
+                  desc: '60 zero-day-like flows designed to trigger Isolation Forest open-set anomaly detection.',
+                  size: '9.5 KB',
+                },
+                {
+                  file: '3_clean_enterprise_baseline.csv',
+                  title: 'Clean enterprise HTTPS and DNS baseline',
+                  desc: '80 normal office flows for verifying low false-positive rates.',
+                  size: '14.5 KB',
+                },
+                {
+                  file: '4_my_live_windows_network_capture.csv',
+                  title: 'Live Windows host socket capture',
+                  desc: 'Real active TCP and UDP connections extracted from Windows netstat telemetry.',
+                  size: '4.9 KB',
+                },
+              ].map((sample) => (
+                <div
+                  key={sample.file}
+                  className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-[#ededed] truncate">
+                        {sample.title}
+                      </span>
+                      <span className="text-xs font-mono text-[#85858b] shrink-0">
+                        {sample.size}
+                      </span>
                     </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <a
-                        href={`/sample_csvs/${sample.file}`}
-                        download={sample.file}
-                        className="px-2.5 py-1.5 rounded-[5px] bg-[#0d1117] hover:bg-[#21262d] border border-[#30363d] hover:border-[#79c0ff] text-[10px] font-mono text-[#79c0ff] inline-flex items-center gap-1 transition"
-                        title={`Download ${sample.file} to your device`}
-                      >
-                        <Download className="w-3 h-3" />
-                        <span>Download</span>
-                      </a>
-
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => handleLoadAndScoreSampleCsv(sample.file)}
-                        className="px-2.5 py-1.5 rounded-[5px] bg-[#2ea043]/20 hover:bg-[#2ea043]/35 border border-[#2ea043]/50 text-[10px] font-mono text-[#56d364] inline-flex items-center gap-1 transition disabled:opacity-40"
-                        title={`Load and score ${sample.file} immediately`}
-                      >
-                        <Zap className="w-3 h-3" />
-                        <span>Score Now</span>
-                      </button>
-                    </div>
+                    <p className="text-xs text-[#85858b]">{sample.desc}</p>
                   </div>
-                ))}
-              </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={`/sample_csvs/${sample.file}`}
+                      download={sample.file}
+                      className="btn-secondary h-8 px-3 text-xs inline-flex items-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#a1a1a6]" strokeWidth={1.5} />
+                      <span>Download</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleLoadAndScoreSampleCsv(sample.file)}
+                      className="btn-primary h-8 px-3 text-xs inline-flex items-center gap-1.5 disabled:opacity-40"
+                    >
+                      <Play className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      <span>Score now</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -484,20 +500,20 @@ export const DetectionCenterScreen: React.FC<Props> = ({
 
       {/* TAB 2: Holdout Benchmark Slice */}
       {subTab === 'benchmark' && (
-        <div className="max-w-xl bg-[#0d1117] border border-white/10 rounded flex flex-col justify-between">
+        <div className="max-w-xl aegis-card flex flex-col justify-between">
           <div>
-            <div className="px-5 py-3.5 border-b border-white/[0.07] flex items-center justify-between font-mono">
-              <span className="text-xs font-semibold text-slate-200">
-                REPLAY // CICIDS2017_SLICE
+            <div className="px-5 py-4 border-b border-[rgba(237,237,237,0.08)] flex items-center justify-between">
+              <span className="text-sm font-medium text-[#ededed]">
+                Replay CIC-IDS2017 benchmark slice
               </span>
-              <Play className="w-4 h-4 text-[#56d364]" />
+              <Play className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
             </div>
 
-            <div className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4 text-xs font-mono">
-                <div>
-                  <label className="text-[10px] text-slate-400 block mb-1.5">
-                    FLOW_COUNT
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs text-[#a1a1a6] block">
+                    Flow count
                   </label>
                   <input
                     type="number"
@@ -505,44 +521,46 @@ export const DetectionCenterScreen: React.FC<Props> = ({
                     max={500}
                     value={sliceSize}
                     onChange={(e) => setSliceSize(Number(e.target.value))}
-                    className="w-full bg-[#090c10] border border-white/10 rounded-[4px] px-3 py-2 text-slate-100"
+                    className="aegis-input w-full h-10 px-3 text-sm font-mono"
                   />
                 </div>
-                <div>
-                  <label className="text-[10px] text-slate-400 block mb-1.5">
-                    PRNG_SEED
+                <div className="space-y-1.5">
+                  <label className="text-xs text-[#a1a1a6] block">
+                    Random seed
                   </label>
                   <input
                     type="number"
                     value={sliceSeed}
                     onChange={(e) => setSliceSeed(Number(e.target.value))}
-                    className="w-full bg-[#090c10] border border-white/10 rounded-[4px] px-3 py-2 text-slate-100"
+                    className="aegis-input w-full h-10 px-3 text-sm font-mono"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-xs font-mono text-slate-300 cursor-pointer pt-1">
+              <label className="flex items-center gap-2.5 text-xs text-[#a1a1a6] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeHeldOut}
                   onChange={(e) => setIncludeHeldOut(e.target.checked)}
-                  className="rounded-[2px] border-slate-700 bg-slate-900"
+                  className="rounded border-[rgba(237,237,237,0.2)] bg-[#141415]"
                 />
-                INJECT HELD-OUT FAMILIES (BOTNET, WEBATTACK)
+                <span>
+                  Include held-out attack families (Botnet and WebAttack)
+                </span>
               </label>
             </div>
           </div>
 
-          <div className="p-6 pt-0">
+          <div className="p-5 pt-0">
             <button
               type="button"
               onClick={handleRunBenchmarkSlice}
               disabled={busy}
-              className="w-full py-2.5 px-4 text-xs font-mono font-medium rounded-[6px] bg-[#21262d] text-white border border-[#30363d] hover:border-[#56d364] disabled:opacity-40 transition"
+              className="btn-primary w-full h-10 px-4 text-xs disabled:opacity-40"
             >
               {busy
-                ? 'SCORING BATCH...'
-                : `EXEC // SCORE ${sliceSize} BENCHMARK FLOWS`}
+                ? 'Scoring batch...'
+                : `Score ${sliceSize} benchmark flows`}
             </button>
           </div>
         </div>
@@ -552,25 +570,25 @@ export const DetectionCenterScreen: React.FC<Props> = ({
       {subTab === 'probe' && (
         <form
           onSubmit={handleAnalyzeSingleFlow}
-          className="max-w-xl bg-[#0d1117] border border-white/10 rounded flex flex-col justify-between"
+          className="max-w-2xl aegis-card flex flex-col justify-between"
         >
           <div>
-            <div className="px-5 py-3.5 border-b border-white/[0.07] flex items-center justify-between font-mono">
-              <span className="text-xs font-semibold text-slate-200">
-                PROBE // FLOW_VECTOR_SYNTHESIZER
+            <div className="px-5 py-4 border-b border-[rgba(237,237,237,0.08)] flex items-center justify-between">
+              <span className="text-sm font-medium text-[#ededed]">
+                Single-flow vector probe
               </span>
-              <Sliders className="w-4 h-4 text-[#d2a8ff]" />
+              <Sliders className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
             </div>
 
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="text-[10px] font-mono text-slate-400 block mb-1.5">
-                  VECTOR_PRESET
+            <div className="p-5 space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs text-[#a1a1a6] block">
+                  Flow profile preset
                 </label>
                 <select
                   value={selectedPreset}
                   onChange={(e) => handlePresetChange(e.target.value)}
-                  className="w-full bg-[#090c10] border border-white/10 rounded-[4px] px-3 py-2 text-xs font-mono text-slate-100"
+                  className="aegis-input w-full h-10 px-3 text-sm"
                 >
                   {Object.entries(PRESET_FLOW_PROFILES).map(([k, v]) => (
                     <option key={k} value={k}>
@@ -578,221 +596,136 @@ export const DetectionCenterScreen: React.FC<Props> = ({
                     </option>
                   ))}
                 </select>
+                <p className="text-xs text-[#85858b]">
+                  {PRESET_FLOW_PROFILES[selectedPreset]?.description}
+                </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 text-xs font-mono">
-                <div>
-                  <label className="text-[10px] text-slate-500 block mb-1">
-                    DST_PORT
-                  </label>
-                  <input
-                    type="number"
-                    value={customFlow.destination_port}
-                    onChange={(e) =>
-                      setCustomFlow({
-                        ...customFlow,
-                        destination_port: Number(e.target.value),
-                      })
-                    }
-                    className="w-full bg-[#090c10] border border-white/10 rounded-[4px] px-2.5 py-1.5 text-slate-200"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] text-slate-500 block mb-1">
-                    DUR_US
-                  </label>
-                  <input
-                    type="number"
-                    value={customFlow.flow_duration}
-                    onChange={(e) =>
-                      setCustomFlow({
-                        ...customFlow,
-                        flow_duration: Number(e.target.value),
-                      })
-                    }
-                    className="w-full bg-[#090c10] border border-white/10 rounded-[4px] px-2.5 py-1.5 text-slate-200"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] text-slate-500 block mb-1">
-                    BYTES_S
-                  </label>
-                  <input
-                    type="number"
-                    value={customFlow.flow_bytes_s}
-                    onChange={(e) =>
-                      setCustomFlow({
-                        ...customFlow,
-                        flow_bytes_s: Number(e.target.value),
-                      })
-                    }
-                    className="w-full bg-[#090c10] border border-white/10 rounded-[4px] px-2.5 py-1.5 text-slate-200"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] text-slate-500 block mb-1">
-                    FWD_PKTS
-                  </label>
-                  <input
-                    type="number"
-                    value={customFlow.total_fwd_packets}
-                    onChange={(e) =>
-                      setCustomFlow({
-                        ...customFlow,
-                        total_fwd_packets: Number(e.target.value),
-                      })
-                    }
-                    className="w-full bg-[#090c10] border border-white/10 rounded-[4px] px-2.5 py-1.5 text-slate-200"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] text-slate-500 block mb-1">
-                    SYN_CNT
-                  </label>
-                  <input
-                    type="number"
-                    value={customFlow.syn_flag_count}
-                    onChange={(e) =>
-                      setCustomFlow({
-                        ...customFlow,
-                        syn_flag_count: Number(e.target.value),
-                      })
-                    }
-                    className="w-full bg-[#090c10] border border-white/10 rounded-[4px] px-2.5 py-1.5 text-slate-200"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] text-slate-500 block mb-1">
-                    INIT_WIN
-                  </label>
-                  <input
-                    type="number"
-                    value={customFlow.init_win_bytes_forward}
-                    onChange={(e) =>
-                      setCustomFlow({
-                        ...customFlow,
-                        init_win_bytes_forward: Number(e.target.value),
-                      })
-                    }
-                    className="w-full bg-[#090c10] border border-white/10 rounded-[4px] px-2.5 py-1.5 text-slate-200"
-                  />
-                </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                {[
+                  { key: 'destination_port', label: 'Destination port' },
+                  { key: 'flow_duration', label: 'Duration (us)' },
+                  { key: 'flow_bytes_s', label: 'Flow bytes/s' },
+                  { key: 'total_fwd_packets', label: 'Forward packets' },
+                  { key: 'syn_flag_count', label: 'SYN count' },
+                  { key: 'init_win_bytes_forward', label: 'Init window (fwd)' },
+                ].map((field) => (
+                  <div key={field.key} className="space-y-1.5">
+                    <label className="text-xs text-[#85858b] block">
+                      {field.label}
+                    </label>
+                    <input
+                      type="number"
+                      value={customFlow[field.key]}
+                      onChange={(e) =>
+                        setCustomFlow({
+                          ...customFlow,
+                          [field.key]: Number(e.target.value),
+                        })
+                      }
+                      className="aegis-input w-full h-9 px-3 text-xs font-mono"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           </div>
 
-          <div className="p-6 pt-0">
+          <div className="p-5 pt-0">
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 px-4 text-xs font-mono font-medium rounded-[6px] bg-[#21262d] text-white border border-[#30363d] hover:border-[#d2a8ff] disabled:opacity-40 transition"
+              className="btn-primary w-full h-10 px-4 text-xs disabled:opacity-40"
             >
-              {busy ? 'SCORING VECTOR...' : 'EXEC // SCORE & EXPLAIN VECTOR'}
+              {busy ? 'Scoring vector...' : 'Score and explain flow vector'}
             </button>
           </div>
         </form>
       )}
 
-      {/* TAB 4: Batch Execution Output Ledger */}
+      {/* TAB 4: Scored Batch Output */}
       {subTab === 'results' && result && (
-        <div className="bg-[#0d1117] border border-white/10 rounded">
-          <div className="px-4 py-3 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-4 font-mono">
-            <div>
-              <div className="text-xs font-semibold text-white">
-                BATCH_OUTPUT // {result.source_name} [{result.batch_id}]
+        <div className="aegis-card overflow-hidden">
+          <div className="px-5 py-4 border-b border-[rgba(237,237,237,0.08)] flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <div className="text-sm font-medium text-[#ededed]">
+                Batch {result.batch_id} · {result.source_name}
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">
-                ARTIFACT: {result.model_version} // LATENCY: {result.latency_ms}{' '}
-                ms // MAX_DRIFT_PSI: {result.drift_report.psi_max.toFixed(4)}
+              <div className="text-xs font-mono text-[#85858b]">
+                {result.latency_ms} ms · Valid rows {result.validation_report.valid_rows_retained} ·
+                Duplicates removed {result.validation_report.duplicate_rows_removed} ·
+                Max PSI {result.drift_report.psi_max.toFixed(4)}
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 text-[11px]">
-              <span className="px-2 py-0.5 rounded-[2px] bg-[#090c10] border border-white/10 text-slate-300">
-                RETAINED: {result.validation_report.valid_rows_retained}/
-                {result.validation_report.total_rows_received}
+            <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
+              <span className="text-[#e5484d]">
+                Known {result.triage_summary.KNOWN_ATTACK || 0}
               </span>
-              <span className="px-2 py-0.5 rounded-[2px] bg-[#090c10] border border-white/10 text-slate-300">
-                DEDUPED: {result.validation_report.duplicate_rows_removed}
+              <span className="text-[#e5a03c]">
+                Anomalous {result.triage_summary.ANOMALOUS_UNKNOWN || 0}
               </span>
-              <span className="px-2 py-0.5 rounded-[2px] bg-[#090c10] border border-white/10 text-slate-300">
-                IMPUTED_CELLS:{' '}
-                {result.validation_report.infinite_value_cells +
-                  result.validation_report.missing_value_cells}
+              <span className="text-[#5e9eff]">
+                Uncertain {result.triage_summary.UNCERTAIN || 0}
+              </span>
+              <span className="text-[#4cc38a]">
+                Benign {result.triage_summary.BENIGN || 0}
               </span>
             </div>
           </div>
 
-          {result.validation_report.warnings.length > 0 && (
-            <div className="mx-4 mt-3 bg-[#090c10] border border-white/10 border-l-2 border-l-amber-400 p-2.5 text-[11px] text-slate-300 font-mono space-y-0.5">
-              {result.validation_report.warnings.map((w, idx) => (
-                <div key={idx}>[SANITIZER] {w}</div>
-              ))}
-            </div>
-          )}
-
-          <div
-            className="overflow-x-auto mt-2"
-            onMouseLeave={() => setHoveredEvent(null)}
-          >
-            <table className="w-full text-left border-collapse text-xs font-mono">
-              <thead>
-                <tr className="border-b border-white/[0.07] text-[10px] text-slate-400 bg-[#090c10]/60">
-                  <th className="py-2 px-4">EVENT UID</th>
-                  <th className="py-2 px-3">ENDPOINTS</th>
-                  <th className="py-2 px-3">TRIAGE STATE</th>
-                  <th className="py-2 px-3">CLASSIFICATION</th>
-                  <th className="py-2 px-3">TRUTH_LABEL</th>
-                  <th className="py-2 px-3">SEV</th>
-                  <th className="py-2 px-3 text-right">P(y|x)</th>
-                  <th className="py-2 px-3 text-right">ENTROPY</th>
-                  <th className="py-2 px-4 text-right">IF_SCORE</th>
+          <div className="overflow-x-auto max-h-[540px] overflow-y-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead className="bg-[#141415] sticky top-0 z-10">
+                <tr className="border-b border-[rgba(237,237,237,0.08)] text-[#85858b]">
+                  <th className="py-3 px-5 font-normal">Event ID</th>
+                  <th className="py-3 px-4 font-normal">Flow</th>
+                  <th className="py-3 px-4 font-normal">Triage</th>
+                  <th className="py-3 px-4 font-normal">Class</th>
+                  <th className="py-3 px-4 font-normal">Severity</th>
+                  <th className="py-3 px-4 font-normal text-right">P(y|x)</th>
+                  <th className="py-3 px-4 font-normal text-right">Entropy</th>
+                  <th className="py-3 px-5 font-normal text-right">IF pctl</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05]">
-                {result.events.slice(0, 40).map((ev) => (
+              <tbody className="divide-y divide-[rgba(237,237,237,0.06)]">
+                {result.events.map((ev) => (
                   <tr
                     key={ev.event_uid}
+                    onClick={() => onInspectEvent(ev.event_uid)}
                     onMouseEnter={(e) => {
                       setHoveredEvent(ev);
                       setCursorPos({ x: e.clientX, y: e.clientY });
                     }}
-                    onMouseMove={(e) => {
-                      setCursorPos({ x: e.clientX, y: e.clientY });
-                    }}
-                    onClick={() => {
-                      setHoveredEvent(null);
-                      onInspectEvent(ev.event_uid);
-                    }}
+                    onMouseMove={(e) =>
+                      setCursorPos({ x: e.clientX, y: e.clientY })
+                    }
+                    onMouseLeave={() => setHoveredEvent(null)}
                     className="cursor-pointer"
                   >
-                    <td className="py-2.5 px-4 text-[#79c0ff] font-medium">
+                    <td className="py-3 px-5 font-mono font-medium text-[#ededed]">
                       {ev.event_uid}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-300">
+                    <td className="py-3 px-4 font-mono text-[#a1a1a6] whitespace-nowrap">
                       {ev.src_ip} → {ev.dst_ip}:{ev.dst_port}
                     </td>
-                    <td className="py-2.5 px-3">
+                    <td className="py-3 px-4">
                       <TriageBadge category={ev.triage_category} />
                     </td>
-                    <td className="py-2.5 px-3 text-slate-100">
+                    <td className="py-3 px-4 text-[#ededed]">
                       {ev.predicted_label}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-400">
-                      {ev.ground_truth_label || '—'}
-                    </td>
-                    <td className="py-2.5 px-3">
+                    <td className="py-3 px-4">
                       <SeverityBadge severity={ev.severity} />
                     </td>
-                    <td className="py-2.5 px-3 text-right text-slate-200">
+                    <td className="py-3 px-4 text-right font-mono text-[#a1a1a6]">
                       {(ev.supervised_confidence * 100).toFixed(1)}%
                     </td>
-                    <td className="py-2.5 px-3 text-right text-slate-300">
+                    <td className="py-3 px-4 text-right font-mono text-[#a1a1a6]">
                       {ev.predictive_entropy.toFixed(3)}
                     </td>
-                    <td className="py-2.5 px-4 text-right text-amber-300/90">
-                      {ev.anomaly_score.toFixed(3)} (p
-                      {ev.anomaly_percentile.toFixed(1)})
+                    <td className="py-3 px-5 text-right font-mono text-[#a1a1a6]">
+                      p{ev.anomaly_percentile.toFixed(1)}
                     </td>
                   </tr>
                 ))}

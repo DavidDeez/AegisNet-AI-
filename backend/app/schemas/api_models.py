@@ -107,3 +107,18 @@ class SystemSettingsUpdateRequest(BaseModel):
 
     def to_clean_dict(self) -> dict[str, Any]:
         return {k: v for k, v in self.model_dump().items() if v is not None}
+
+
+class AuthRegisterRequest(BaseModel):
+    operator_id: str = Field(..., min_length=3, max_length=64)
+    password: str = Field(..., min_length=4, max_length=128)
+    full_name: str = Field(default="", max_length=100)
+    email: str = Field(default="", max_length=128)
+    role: Literal[
+        "SOC_ANALYST", "THREAT_HUNTER", "SECURITY_ENGINEER", "SOC_ADMIN"
+    ] = "SOC_ANALYST"
+
+
+class AuthLoginRequest(BaseModel):
+    operator_id: str = Field(..., min_length=1, max_length=64)
+    password: str = Field(..., min_length=1, max_length=128)

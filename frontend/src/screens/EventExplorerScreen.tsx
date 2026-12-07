@@ -180,11 +180,11 @@ export const EventExplorerScreen: React.FC<Props> = ({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Query & Filter Bar */}
-      <div className="bg-[#0d1117] border border-white/10 rounded p-2.5 sm:p-3 flex flex-wrap items-center gap-2 font-mono">
-        <span className="text-[11px] text-slate-400 mr-1">
-          QUERY [{total}]
+    <div className="space-y-4 animate-enter">
+      {/* Filter Bar */}
+      <div className="aegis-card p-3 flex flex-wrap items-center gap-2">
+        <span className="text-xs font-mono tabular-nums text-[#a1a1a6] px-1">
+          {total.toLocaleString()} flows
         </span>
 
         <form
@@ -192,63 +192,66 @@ export const EventExplorerScreen: React.FC<Props> = ({
             e.preventDefault();
             fetchEvents();
           }}
-          className="flex items-center bg-[#090c10] border border-white/10 rounded-[2px] px-2.5 py-1.5 w-full sm:w-56"
+          className="flex items-center aegis-input px-2.5 py-1.5 w-full sm:w-56"
         >
-          <Search className="w-3 h-3 text-slate-500 mr-2 shrink-0" />
+          <Search
+            className="w-3.5 h-3.5 text-[#6e6e73] mr-2 shrink-0"
+            strokeWidth={1.5}
+          />
           <input
             type="text"
-            placeholder="event_uid, ip, signature..."
+            placeholder="Event UID, IP, or class..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-transparent text-xs text-slate-100 focus:outline-none w-full"
+            className="bg-transparent text-xs text-[#ededed] placeholder-[#6e6e73] focus:outline-none w-full"
           />
         </form>
 
         <select
           value={triageFilter}
           onChange={(e) => setTriageFilter(e.target.value)}
-          className="flex-1 sm:flex-none bg-[#090c10] border border-white/10 rounded-[2px] px-2 py-1 text-xs text-slate-200"
+          className="flex-1 sm:flex-none aegis-input px-2.5 py-1.5 text-xs"
         >
-          <option value="ALL">TRIAGE: ALL</option>
-          <option value="KNOWN_ATTACK">KNOWN_ATTACK</option>
-          <option value="ANOMALOUS_UNKNOWN">OPEN_SET_ANOMALY</option>
-          <option value="UNCERTAIN">HIGH_ENTROPY</option>
-          <option value="BENIGN">BENIGN</option>
+          <option value="ALL">All triage</option>
+          <option value="KNOWN_ATTACK">Known attack</option>
+          <option value="ANOMALOUS_UNKNOWN">Open-set anomaly</option>
+          <option value="UNCERTAIN">High entropy</option>
+          <option value="BENIGN">Benign</option>
         </select>
 
         <select
           value={severityFilter}
           onChange={(e) => setSeverityFilter(e.target.value)}
-          className="flex-1 sm:flex-none bg-[#090c10] border border-white/10 rounded-[2px] px-2 py-1 text-xs text-slate-200"
+          className="flex-1 sm:flex-none aegis-input px-2.5 py-1.5 text-xs"
         >
-          <option value="ALL">SEV: ALL</option>
-          <option value="CRITICAL">CRITICAL</option>
-          <option value="HIGH">HIGH</option>
-          <option value="MEDIUM">MEDIUM</option>
-          <option value="LOW">LOW</option>
-          <option value="INFO">INFO</option>
+          <option value="ALL">All severity</option>
+          <option value="CRITICAL">Critical</option>
+          <option value="HIGH">High</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="LOW">Low</option>
+          <option value="INFO">Info</option>
         </select>
 
         <select
           value={reviewFilter}
           onChange={(e) => setReviewFilter(e.target.value)}
-          className="flex-1 sm:flex-none bg-[#090c10] border border-white/10 rounded-[2px] px-2 py-1 text-xs text-slate-200"
+          className="flex-1 sm:flex-none aegis-input px-2.5 py-1.5 text-xs"
         >
-          <option value="ALL">STATUS: ALL</option>
-          <option value="UNREVIEWED">UNREVIEWED</option>
-          <option value="ESCALATED">ESCALATED</option>
-          <option value="CONFIRMED_THREAT">CONFIRMED_THREAT</option>
-          <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
+          <option value="ALL">All status</option>
+          <option value="UNREVIEWED">Unreviewed</option>
+          <option value="ESCALATED">Escalated</option>
+          <option value="CONFIRMED_THREAT">Confirmed threat</option>
+          <option value="FALSE_POSITIVE">False positive</option>
         </select>
 
-        <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+        <label className="flex items-center gap-2 text-xs text-[#a1a1a6] hover:text-[#ededed] cursor-pointer px-1">
           <input
             type="checkbox"
             checked={onlyAnomalous}
             onChange={(e) => setOnlyAnomalous(e.target.checked)}
-            className="rounded-[2px] border-slate-700 bg-slate-900"
+            className="rounded border-[rgba(237,237,237,0.18)] bg-[#141415]"
           />
-          IF_OUTLIERS_ONLY
+          IF outliers only
         </label>
 
         <div className="w-full sm:w-auto sm:ml-auto flex items-center justify-end gap-2">
@@ -256,76 +259,80 @@ export const EventExplorerScreen: React.FC<Props> = ({
             type="button"
             onClick={handleEscalateAllCritical}
             disabled={bulkBusy}
-            className="px-2.5 py-1 text-[10px] sm:text-[11px] rounded-[2px] bg-[#090c10] text-amber-200 border border-white/10 hover:border-amber-400/40 transition truncate"
+            className="btn-secondary px-2.5 py-1.5 text-xs text-[#e5a03c] truncate"
           >
-            ESCALATE_CRIT
+            Escalate critical
           </button>
 
           <a
             href={aegisApi.getExportCsvUrl(triageFilter, severityFilter)}
             download="aegisnet_forensic_events.csv"
-            className="px-2.5 py-1 text-[10px] sm:text-[11px] rounded-[2px] bg-[#090c10] text-slate-200 border border-white/10 hover:border-white/30 inline-flex items-center gap-1.5 transition shrink-0"
+            className="btn-secondary px-2.5 py-1.5 text-xs inline-flex items-center gap-1.5 shrink-0"
           >
-            <Download className="w-3 h-3" />
-            CSV
+            <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+            Export CSV
           </a>
         </div>
       </div>
 
       {/* Bulk Triage Bar */}
       {selectedBatchUids.length > 0 && (
-        <div className="bg-[#0d1117] border border-white/15 border-l-2 border-l-slate-200 rounded p-3 flex flex-wrap items-center justify-between gap-3 font-mono">
-          <div className="flex items-center gap-2 text-xs text-slate-200">
-            <CheckSquare className="w-3.5 h-3.5 text-slate-300" />
-            <span>
-              SELECTED: {selectedBatchUids.length} FLOW RECORD(S)
+        <div className="aegis-card border-l-2 border-l-[#5e9eff] p-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-[#ededed]">
+            <CheckSquare
+              className="w-4 h-4 text-[#5e9eff]"
+              strokeWidth={1.5}
+            />
+            <span className="font-mono tabular-nums">
+              {selectedBatchUids.length} flow
+              {selectedBatchUids.length === 1 ? '' : 's'} selected
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <button
               type="button"
               disabled={bulkBusy}
               onClick={() => handleBulkAction('CONFIRMED_THREAT')}
-              className="px-2.5 py-1 rounded-[2px] bg-red-500/15 text-red-200 border border-red-500/30 hover:bg-red-500/25"
+              className="px-2.5 py-1 rounded-[6px] bg-[#e5484d]/15 text-[#e5484d] border border-[#e5484d]/30 hover:bg-[#e5484d]/25 transition-colors"
             >
-              CONFIRM_THREAT
+              Confirm threat
             </button>
             <button
               type="button"
               disabled={bulkBusy}
               onClick={() => handleBulkAction('ESCALATED')}
-              className="px-2.5 py-1 rounded-[2px] bg-amber-500/15 text-amber-200 border border-amber-500/30 hover:bg-amber-500/25"
+              className="px-2.5 py-1 rounded-[6px] bg-[#e5a03c]/15 text-[#e5a03c] border border-[#e5a03c]/30 hover:bg-[#e5a03c]/25 transition-colors"
             >
-              ESCALATE
+              Escalate
             </button>
             <button
               type="button"
               disabled={bulkBusy}
               onClick={() => handleBulkAction('FALSE_POSITIVE')}
-              className="px-2.5 py-1 rounded-[2px] bg-emerald-500/15 text-emerald-200 border border-emerald-500/30 hover:bg-emerald-500/25"
+              className="px-2.5 py-1 rounded-[6px] bg-[#4cc38a]/15 text-[#4cc38a] border border-[#4cc38a]/30 hover:bg-[#4cc38a]/25 transition-colors"
             >
-              FALSE_POSITIVE
+              False positive
             </button>
             <button
               type="button"
               onClick={() => setSelectedBatchUids([])}
-              className="px-2 py-1 text-slate-400 hover:text-white"
+              className="px-2 py-1 text-[#a1a1a6] hover:text-[#ededed] transition-colors"
             >
-              CLEAR
+              Clear
             </button>
           </div>
         </div>
       )}
 
-      {/* Master-Detail Console Split */}
+      {/* Master-Detail Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Left Table (7 cols) */}
-        <div className="lg:col-span-7 bg-[#0d1117] border border-white/10 rounded overflow-hidden">
+        {/* Left Ledger (7 cols) */}
+        <div className="lg:col-span-7 aegis-card overflow-hidden">
           <div className="max-h-[460px] lg:max-h-[720px] overflow-x-auto overflow-y-auto">
-            <table className="w-full min-w-[600px] text-left border-collapse text-xs font-mono">
-              <thead className="bg-[#090c10] sticky top-0 z-10">
-                <tr className="border-b border-white/10 text-[10px] text-slate-400">
-                  <th className="py-2 pl-3 pr-1 w-7">
+            <table className="w-full min-w-[600px] text-left border-collapse text-xs">
+              <thead className="bg-[#141415] sticky top-0 z-10">
+                <tr className="border-b border-[rgba(237,237,237,0.08)] text-[#a1a1a6]">
+                  <th className="py-2.5 pl-3 pr-1 w-7">
                     <input
                       type="checkbox"
                       checked={
@@ -337,19 +344,19 @@ export const EventExplorerScreen: React.FC<Props> = ({
                           e.target.checked ? events.map((x) => x.event_uid) : []
                         )
                       }
-                      className="rounded-[2px] border-slate-600 bg-slate-900"
+                      className="rounded border-[rgba(237,237,237,0.18)] bg-[#141415]"
                     />
                   </th>
-                  <th className="py-2 px-2">EVENT UID</th>
-                  <th className="py-2 px-2">FLOW</th>
-                  <th className="py-2 px-2">TRIAGE</th>
-                  <th className="py-2 px-2">CLASS</th>
-                  <th className="py-2 px-2 text-right">P(y|x)</th>
-                  <th className="py-2 px-2 text-right">H(p)</th>
-                  <th className="py-2 px-3 text-right">IF_PCTL</th>
+                  <th className="py-2.5 px-2 font-medium">Event UID</th>
+                  <th className="py-2.5 px-2 font-medium">Flow</th>
+                  <th className="py-2.5 px-2 font-medium">Triage</th>
+                  <th className="py-2.5 px-2 font-medium">Class</th>
+                  <th className="py-2.5 px-2 text-right font-medium">P(y|x)</th>
+                  <th className="py-2.5 px-2 text-right font-medium">H(p)</th>
+                  <th className="py-2.5 px-3 text-right font-medium">IF pctl</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05]">
+              <tbody className="divide-y divide-[rgba(237,237,237,0.06)]">
                 {events.map((ev) => {
                   const active = ev.event_uid === selectedEventUid;
                   const checked = selectedBatchUids.includes(ev.event_uid);
@@ -359,42 +366,42 @@ export const EventExplorerScreen: React.FC<Props> = ({
                       onClick={() => onSelectEventUid(ev.event_uid)}
                       className={`cursor-pointer transition-colors ${
                         active
-                          ? 'bg-white/[0.09]'
+                          ? 'bg-[rgba(237,237,237,0.07)]'
                           : checked
-                          ? 'bg-white/[0.05]'
-                          : 'hover:bg-white/[0.03]'
+                          ? 'bg-[rgba(237,237,237,0.04)]'
+                          : 'hover:bg-[rgba(237,237,237,0.02)]'
                       }`}
                     >
                       <td
-                        className="py-2 pl-3 pr-1"
+                        className="py-2.5 pl-3 pr-1"
                         onClick={(e) => toggleSelectRow(ev.event_uid, e)}
                       >
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => {}}
-                          className="rounded-[2px] border-slate-600 bg-slate-900"
+                          className="rounded border-[rgba(237,237,237,0.18)] bg-[#141415]"
                         />
                       </td>
-                      <td className="py-2 px-2 text-slate-200 font-medium">
+                      <td className="py-2.5 px-2 font-mono text-[#ededed] font-medium">
                         {ev.event_uid}
                       </td>
-                      <td className="py-2 px-2 text-slate-400">
+                      <td className="py-2.5 px-2 font-mono text-[#a1a1a6]">
                         {ev.src_ip} → :{ev.dst_port}
                       </td>
-                      <td className="py-2 px-2">
+                      <td className="py-2.5 px-2">
                         <TriageBadge category={ev.triage_category} />
                       </td>
-                      <td className="py-2 px-2 text-slate-100 truncate max-w-[130px]">
+                      <td className="py-2.5 px-2 text-[#ededed] truncate max-w-[130px]">
                         {ev.predicted_label}
                       </td>
-                      <td className="py-2 px-2 text-right text-slate-200">
+                      <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[#ededed]">
                         {(ev.supervised_confidence * 100).toFixed(1)}%
                       </td>
-                      <td className="py-2 px-2 text-right text-slate-300">
+                      <td className="py-2.5 px-2 text-right font-mono tabular-nums text-[#a1a1a6]">
                         {ev.predictive_entropy.toFixed(3)}
                       </td>
-                      <td className="py-2 px-3 text-right text-amber-300/90">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#e5a03c]">
                         p{ev.anomaly_percentile.toFixed(1)}
                       </td>
                     </tr>
@@ -404,9 +411,9 @@ export const EventExplorerScreen: React.FC<Props> = ({
                   <tr>
                     <td
                       colSpan={8}
-                      className="py-10 text-center text-slate-500"
+                      className="py-12 text-center text-xs text-[#6e6e73]"
                     >
-                      [NO_MATCHING_FLOW_RECORDS]
+                      No matching flow records found.
                     </td>
                   </tr>
                 )}
@@ -415,129 +422,144 @@ export const EventExplorerScreen: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Right Detailed Inspector (5 cols) */}
-        <div className="lg:col-span-5 bg-[#0d1117] border border-white/10 rounded p-4 space-y-4">
+        {/* Right Detail Inspector (5 cols) */}
+        <div className="lg:col-span-5 aegis-card p-5 space-y-5">
           {!detailEvent ? (
-            <div className="py-16 text-center text-xs text-slate-500 font-mono">
-              [SELECT_FLOW_RECORD_FROM_LEDGER]
+            <div className="py-16 text-center text-xs text-[#6e6e73]">
+              Select a flow record from the ledger to inspect scores and mitigation rules.
             </div>
           ) : (
             <>
-              <div className="flex items-start justify-between border-b border-white/[0.08] pb-3">
+              <div className="flex items-start justify-between gap-2 border-b border-[rgba(237,237,237,0.08)] pb-4">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-white">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-sm font-medium text-[#ededed]">
                       {detailEvent.event_uid}
                     </span>
                     <SeverityBadge severity={detailEvent.severity} />
                     <ReviewBadge status={detailEvent.review_status} />
                   </div>
-                  <div className="text-[11px] font-mono text-slate-400 mt-1">
+                  <div className="text-xs font-mono text-[#a1a1a6] mt-1.5">
                     {detailEvent.src_ip}:{detailEvent.src_port} →{' '}
-                    {detailEvent.dst_ip}:{detailEvent.dst_port} [
-                    {detailEvent.protocol}]
+                    {detailEvent.dst_ip}:{detailEvent.dst_port}{' '}
+                    <span className="text-[#6e6e73]">
+                      ({detailEvent.protocol})
+                    </span>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => onOpenExplainability(detailEvent.event_uid)}
-                  className="px-2.5 py-1 text-[11px] font-mono bg-[#090c10] text-slate-200 border border-white/15 rounded-[2px] hover:border-white/35 inline-flex items-center gap-1"
+                  className="btn-secondary px-2.5 py-1.5 text-xs inline-flex items-center gap-1 shrink-0"
                 >
-                  SHAP WATERFALL <ArrowUpRight className="w-3 h-3" />
+                  SHAP waterfall
+                  <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
               </div>
 
               {/* Four Separated Scores */}
-              <div className="space-y-2.5 bg-[#090c10] border border-white/[0.08] rounded-[2px] p-3.5">
-                <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">
-                  SEPARATED PROBABILITY, ENTROPY & ANOMALY METRICS
+              <div className="space-y-3 bg-[#141415] border border-[rgba(237,237,237,0.08)] rounded-[6px] p-4">
+                <div className="text-xs font-medium text-[#a1a1a6]">
+                  Separated probability, entropy & anomaly metrics
                 </div>
                 <ScoreMeter
-                  label="01 // CALIBRATED TOP-CLASS P(y|x)"
+                  label="Calibrated top-class P(y|x)"
                   valueText={`${(detailEvent.supervised_confidence * 100).toFixed(1)}% (${detailEvent.predicted_label})`}
                   percent={detailEvent.supervised_confidence * 100}
-                  colorClass="bg-slate-200"
-                  subtitle={`Margin (P_1 - P_2): ${(detailEvent.prediction_margin * 100).toFixed(1)}%`}
+                  colorClass="bg-[#ededed]"
+                  subtitle={`Margin (P₁ − P₂): ${(detailEvent.prediction_margin * 100).toFixed(1)}%`}
                 />
                 <ScoreMeter
-                  label="02 // KNOWN-ATTACK MASS (1 - P(BENIGN))"
+                  label="Known-attack mass (1 − P(Benign))"
                   valueText={`${(detailEvent.known_attack_probability * 100).toFixed(1)}%`}
                   percent={detailEvent.known_attack_probability * 100}
-                  colorClass="bg-red-400"
+                  colorClass="bg-[#e5484d]"
                 />
                 <ScoreMeter
-                  label="03 // SHANNON ENTROPY H(p)/ln(K)"
+                  label="Shannon entropy H(p) / ln(K)"
                   valueText={detailEvent.predictive_entropy.toFixed(4)}
                   percent={detailEvent.predictive_entropy * 100}
-                  colorClass="bg-sky-400"
+                  colorClass="bg-[#5e9eff]"
                 />
                 <ScoreMeter
-                  label="04 // ISOLATION FOREST SCORE (NON-PROBABILITY)"
+                  label="Isolation Forest score (non-probability)"
                   valueText={`${detailEvent.anomaly_score.toFixed(4)} (p${detailEvent.anomaly_percentile.toFixed(1)})`}
                   percent={detailEvent.anomaly_percentile}
-                  colorClass="bg-amber-400"
+                  colorClass="bg-[#e5a03c]"
                 />
               </div>
 
-              {/* Rationale */}
-              <div className="p-3 rounded-[2px] bg-[#090c10] border border-white/[0.08] text-xs font-mono text-slate-300 leading-relaxed">
-                <span className="text-[10px] text-slate-500 block mb-1">
-                  DECISION_RATIONALE //
-                </span>
-                {detailEvent.rationale_text}
+              {/* Decision Rationale */}
+              <div className="p-3.5 rounded-[6px] bg-[#141415] border border-[rgba(237,237,237,0.08)] space-y-1">
+                <div className="text-xs font-medium text-[#a1a1a6]">
+                  Decision rationale
+                </div>
+                <p className="text-xs text-[#ededed] leading-relaxed">
+                  {detailEvent.rationale_text}
+                </p>
               </div>
 
-              {/* Automated Defensive Mitigation & Hunting Rules Generator */}
+              {/* Defensive Ruleset Synthesis */}
               {mitigationRules && (
-                <div className="p-3 rounded-[2px] bg-[#090c10] border border-white/[0.08] space-y-2">
-                  <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
-                      <Terminal className="w-3 h-3" />
-                      DEFENSIVE RULESET SYNTHESIS
+                <div className="p-3.5 rounded-[6px] bg-[#141415] border border-[rgba(237,237,237,0.08)] space-y-2.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#ededed]">
+                      <Terminal
+                        className="w-3.5 h-3.5 text-[#a1a1a6]"
+                        strokeWidth={1.5}
+                      />
+                      Defensive ruleset synthesis
                     </span>
-                    <span>[CLICK TO COPY]</span>
+                    <span className="text-[11px] text-[#6e6e73]">
+                      Click to copy
+                    </span>
                   </div>
 
                   {[
                     {
                       key: 'suricata',
-                      label: 'SURICATA_IDS_RULE',
+                      label: 'Suricata IDS rule',
                       val: mitigationRules.suricata_rule,
                     },
                     {
                       key: 'nft',
-                      label: 'NFTABLES_DROP_CMD',
+                      label: 'nftables drop command',
                       val: mitigationRules.nftables_command,
                     },
                     {
                       key: 'zeek',
-                      label: 'ZEEK_CONN_LOG_FILTER',
+                      label: 'Zeek connection filter',
                       val: mitigationRules.zeek_hunt_query,
                     },
                   ].map((item) => (
                     <div
                       key={item.key}
-                      className="p-2 rounded-[2px] bg-[#0d1117] border border-white/[0.06] space-y-1"
+                      className="p-2.5 rounded-[6px] bg-[#19191b] border border-[rgba(237,237,237,0.06)] space-y-1"
                     >
-                      <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
+                      <div className="flex items-center justify-between text-[11px] text-[#a1a1a6]">
                         <span>{item.label}</span>
                         <button
                           type="button"
                           onClick={() => copyRule(item.key, item.val)}
-                          className="text-slate-300 hover:text-white inline-flex items-center gap-1"
+                          className="text-[#a1a1a6] hover:text-[#ededed] inline-flex items-center gap-1 transition-colors"
                         >
                           {copiedKey === item.key ? (
                             <>
-                              <Check className="w-3 h-3 text-emerald-400" />{' '}
-                              COPIED
+                              <Check
+                                className="w-3 h-3 text-[#4cc38a]"
+                                strokeWidth={1.5}
+                              />
+                              Copied
                             </>
                           ) : (
                             <>
-                              <Copy className="w-3 h-3" /> COPY
+                              <Copy className="w-3 h-3" strokeWidth={1.5} />
+                              Copy
                             </>
                           )}
                         </button>
                       </div>
-                      <div className="text-[11px] font-mono text-slate-300 break-all">
+                      <div className="text-[11px] font-mono text-[#ededed] break-all leading-relaxed">
                         {item.val}
                       </div>
                     </div>
@@ -545,13 +567,13 @@ export const EventExplorerScreen: React.FC<Props> = ({
                 </div>
               )}
 
-              {/* Analyst Review Form */}
+              {/* Analyst Disposition Form */}
               <form
                 onSubmit={handleSaveReview}
-                className="space-y-2.5 border-t border-white/[0.08] pt-3 font-mono"
+                className="space-y-2.5 border-t border-[rgba(237,237,237,0.08)] pt-4"
               >
-                <div className="text-[10px] text-slate-400">
-                  ANALYST_DISPOSITION //
+                <div className="text-xs font-medium text-[#a1a1a6]">
+                  Analyst disposition
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <select
@@ -559,27 +581,27 @@ export const EventExplorerScreen: React.FC<Props> = ({
                     onChange={(e) =>
                       setReviewStatusInput(e.target.value as ReviewStatus)
                     }
-                    className="bg-[#090c10] border border-white/10 rounded-[2px] px-2.5 py-1.5 text-xs text-slate-200"
+                    className="aegis-input px-2.5 py-2 text-xs"
                   >
-                    <option value="UNREVIEWED">UNREVIEWED</option>
-                    <option value="CONFIRMED_THREAT">CONFIRMED_THREAT</option>
-                    <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
-                    <option value="ESCALATED">ESCALATED</option>
+                    <option value="UNREVIEWED">Unreviewed</option>
+                    <option value="CONFIRMED_THREAT">Confirmed threat</option>
+                    <option value="FALSE_POSITIVE">False positive</option>
+                    <option value="ESCALATED">Escalated</option>
                   </select>
                   <button
                     type="submit"
                     disabled={savingReview}
-                    className="px-3 py-1.5 text-xs font-medium bg-white/[0.08] text-white border border-white/15 rounded-[2px] hover:bg-white/[0.14] transition"
+                    className="btn-primary px-3 py-2 text-xs"
                   >
-                    {savingReview ? 'COMMITTING...' : 'COMMIT DISPOSITION'}
+                    {savingReview ? 'Saving…' : 'Save disposition'}
                   </button>
                 </div>
                 <textarea
                   rows={2}
-                  placeholder="Investigation notes / PCAP reference..."
+                  placeholder="Investigation notes or PCAP reference…"
                   value={analystNotesInput}
                   onChange={(e) => setAnalystNotesInput(e.target.value)}
-                  className="w-full bg-[#090c10] border border-white/10 rounded-[2px] p-2 text-xs text-slate-200"
+                  className="w-full aegis-input p-2.5 text-xs placeholder-[#6e6e73]"
                 />
               </form>
             </>

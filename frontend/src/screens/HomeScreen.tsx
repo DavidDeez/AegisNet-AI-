@@ -12,92 +12,71 @@ import {
   Settings,
   Lock,
   CheckCircle2,
-  KeyRound,
-  UserCheck,
   AlertTriangle,
+  LogOut,
 } from 'lucide-react';
-import {
-  AegisLogo,
-  MagneticButton,
-  TypewriterText,
-} from '../components/InteractiveEffects';
-import type { OverviewResponse } from '../types/aegis';
+import { aegisApi } from '../api/client';
+import { AegisLogo } from '../components/InteractiveEffects';
+import type {
+  OperatorRole,
+  OperatorUser,
+  OverviewResponse,
+} from '../types/aegis';
 
 interface HomeScreenProps {
-  onNavigate: (tabId: string, portalMode?: 'detection' | 'operations') => void;
-  onQuickScan: () => void;
-  onBack: () => void;
-  canGoBack: boolean;
-  lastConsoleTab: string;
+  onNavigate: (tabId: string) => void;
+  onAuthenticated: (user: OperatorUser, targetTab: string) => void;
+  onSignOut: () => void;
+  currentUser: OperatorUser | null;
   overview: OverviewResponse | null;
-  scanning?: boolean;
 }
 
 /**
- * Custom Flaticon-Style Detailed Concentric Biometric Fingerprint Vector Icon
+ * Flat biometric fingerprint mark with subtle state tint (no glow, no pulsing aura).
  */
-const FingerprintFlaticon: React.FC<{
+const FingerprintGlyph: React.FC<{
   scanning: boolean;
   verified: boolean;
   alertShake: boolean;
 }> = ({ scanning, verified, alertShake }) => {
   const strokeColor = alertShake
-    ? '#f85149'
+    ? '#e5484d'
     : verified
-    ? '#56d364'
+    ? '#4cc38a'
     : scanning
-    ? '#79c0ff'
-    : '#f0f6fc';
+    ? '#5e9eff'
+    : '#ededed';
 
   return (
-    <div className="relative w-20 h-20 flex items-center justify-center">
-      {/* Outer Pulse Ring */}
-      <div
-        className={`absolute inset-0 rounded-2xl border transition-all duration-300 ${
-          alertShake
-            ? 'border-[#f85149] bg-[#f85149]/15 shadow-[0_0_24px_rgba(248,81,73,0.45)]'
-            : verified
-            ? 'border-[#56d364] bg-[#2ea043]/15 shadow-[0_0_24px_rgba(86,211,100,0.35)]'
-            : scanning
-            ? 'border-[#79c0ff] bg-[#388bfd]/15 shadow-[0_0_24px_rgba(121,192,255,0.35)] animate-pulse'
-            : 'border-[#30363d] bg-[#0d1117]/90 group-hover:border-[#79c0ff]/70 group-hover:shadow-[0_0_20px_rgba(121,192,255,0.2)]'
-        }`}
-      />
-
-      {/* Horizontal Laser Biometric Scan Line */}
-      {scanning && (
-        <div
-          className="absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-[#79c0ff] to-transparent shadow-[0_0_10px_#79c0ff] z-20"
-          style={{
-            animation: 'floatSlow 0.7s ease-in-out infinite',
-          }}
-        />
-      )}
-
-      {/* Flaticon-Style Concentric Fingerprint Ridges SVG */}
+    <div
+      className={`w-14 h-14 rounded-xl border flex items-center justify-center transition-colors duration-150 ${
+        alertShake
+          ? 'border-[#e5484d] bg-[#e5484d]/10'
+          : verified
+          ? 'border-[#4cc38a]/60 bg-[#4cc38a]/10'
+          : scanning
+          ? 'border-[#5e9eff]/60 bg-[#5e9eff]/10'
+          : 'border-[rgba(237,237,237,0.1)] bg-[#141415] group-hover:border-[rgba(237,237,237,0.22)]'
+      }`}
+    >
       <svg
         viewBox="0 0 64 64"
-        className="w-12 h-12 relative z-10 draw-icon"
+        className="w-8 h-8"
         fill="none"
         stroke={strokeColor}
         strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        {/* Outer Arch Ridge */}
         <path d="M12 28C12 16.954 20.954 8 32 8C43.046 8 52 16.954 52 28" />
         <path d="M52 34V40C52 43.5 51.2 46.8 49.8 49.8" />
         <path d="M12 34V38C12 42.2 13 46.1 14.8 49.5" />
-        {/* Second Concentric Ridge */}
         <path d="M17.5 28C17.5 20 24 13.5 32 13.5C40 13.5 46.5 20 46.5 28V39C46.5 44.5 44.8 49.6 41.8 53.8" />
         <path d="M17.5 33V40C17.5 44.8 19.2 49.2 22 52.8" />
-        {/* Third Concentric Ridge */}
         <path d="M23 28C23 23 27 19 32 19C37 19 41 23 41 28V35" />
         <path d="M41 40V43C41 48.2 38.8 52.8 35.4 56" />
         <path d="M23 28V41C23 46.5 25.6 51.4 29.6 54.6" />
-        {/* Inner Core Whorl */}
         <path d="M28.5 28.5C28.5 26.6 30.1 25 32 25C33.9 25 35.5 26.6 35.5 28.5V43C35.5 47.4 33.8 51.5 31 54.5" />
-        {/* Center Biometric Pin Ridge */}
         <path d="M32 31V44" />
       </svg>
     </div>
@@ -106,14 +85,29 @@ const FingerprintFlaticon: React.FC<{
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigate,
+  onAuthenticated,
+  onSignOut,
+  currentUser,
   overview,
 }) => {
-  const [operatorId, setOperatorId] = useState('aegisnet.ai-admin');
-  const [accessPin, setAccessPin] = useState('admin');
-  const [bioScanning, setBioScanning] = useState(false);
-  const [bioVerified, setBioVerified] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
 
-  // Red shake notification state when user clicks Operational Console or a Direct Module card
+  // Login form state (default admin credentials in lowercase)
+  const [operatorId, setOperatorId] = useState('aegisnet.ai-admin');
+  const [accessKey, setAccessKey] = useState('admin');
+
+  // Sign up form state (new users)
+  const [fullName, setFullName] = useState('');
+  const [newOperatorId, setNewOperatorId] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [newRole, setNewRole] = useState<OperatorRole>('SOC_ANALYST');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [verified, setVerified] = useState(false);
+
+  // Red shake feedback when clicking Operational Console or a Direct Module before logging in
   const [portalShake, setPortalShake] = useState(false);
   const [portalAlertMsg, setPortalAlertMsg] = useState<string | null>(null);
   const [pendingTargetTab, setPendingTargetTab] = useState<string>('overview');
@@ -123,14 +117,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const totalFlows = overview?.total_events ?? 0;
   const knownAttacks = overview?.known_attacks ?? 0;
   const openSetAnomalies = overview?.anomalous_unknown ?? 0;
-  const pendingTriage = overview?.pending_triage ?? 0;
   const macroF1 = ((overview?.active_model?.macro_f1 ?? 0.992) * 100).toFixed(1);
 
-  const triggerRedPortalAlert = (targetTab: string, targetLabel: string) => {
-    setPendingTargetTab(targetTab);
-    setPortalAlertMsg(
-      `Authentication required to access ${targetLabel} — click Authorize or tap the Fingerprint scanner below.`
-    );
+  const fireRedShake = (message: string) => {
+    setPortalAlertMsg(message);
     setPortalShake(false);
     if (shakeTimerRef.current) {
       window.clearTimeout(shakeTimerRef.current);
@@ -141,351 +131,597 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     });
     shakeTimerRef.current = window.setTimeout(() => {
       setPortalShake(false);
-    }, 650);
+    }, 500);
   };
 
-  const triggerPortalLogin = (e?: React.FormEvent) => {
+  const handleGatedModuleClick = (targetTab: string, targetLabel: string) => {
+    if (currentUser) {
+      onNavigate(targetTab);
+      return;
+    }
+    setPendingTargetTab(targetTab);
+    fireRedShake(
+      `Sign in or create an account to open ${targetLabel}`
+    );
+  };
+
+  const handleLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (bioScanning) return;
+    if (submitting) return;
 
     const cleanId = operatorId.trim().toLowerCase();
-    const cleanKey = accessPin.trim().toLowerCase();
+    const cleanKey = accessKey.trim().toLowerCase();
 
-    if (cleanId !== 'aegisnet.ai-admin' || cleanKey !== 'admin') {
-      setPortalAlertMsg(
-        'Invalid credentials — use operator id: aegisnet.ai-admin and access key: admin'
-      );
-      setPortalShake(false);
-      window.requestAnimationFrame(() => setPortalShake(true));
-      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
-      shakeTimerRef.current = window.setTimeout(() => setPortalShake(false), 650);
+    if (!cleanId || !cleanKey) {
+      fireRedShake('Enter your operator ID and access key');
       return;
     }
 
     setPortalAlertMsg(null);
-    setBioScanning(true);
-    setTimeout(() => {
-      setBioScanning(false);
-      setBioVerified(true);
+    setSubmitting(true);
+    try {
+      const res = await aegisApi.authLogin(cleanId, cleanKey);
+      setVerified(true);
       setTimeout(() => {
-        onNavigate(pendingTargetTab || 'overview', 'operations');
-      }, 260);
-    }, 400);
+        onAuthenticated(res.user, pendingTargetTab || 'overview');
+      }, 240);
+    } catch (err: any) {
+      fireRedShake(
+        err?.message ||
+          'Invalid credentials. Default admin: aegisnet.ai-admin / admin'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  // Ordered 01-08 to match the sequential [1]-[8] numbering in the Left Sidebar
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    const cleanId = newOperatorId.trim().toLowerCase();
+    if (cleanId.length < 3) {
+      fireRedShake('Operator ID must be at least 3 characters');
+      return;
+    }
+    if (newPassword.trim().length < 4) {
+      fireRedShake('Access key must be at least 4 characters');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      fireRedShake('Access keys do not match');
+      return;
+    }
+
+    setPortalAlertMsg(null);
+    setSubmitting(true);
+    try {
+      const res = await aegisApi.authRegister({
+        operator_id: cleanId,
+        password: newPassword.trim(),
+        full_name: fullName.trim() || cleanId,
+        email: newEmail.trim().toLowerCase(),
+        role: newRole,
+      });
+      setVerified(true);
+      setTimeout(() => {
+        onAuthenticated(res.user, pendingTargetTab || 'overview');
+      }, 240);
+    } catch (err: any) {
+      fireRedShake(err?.message || 'Unable to register operator account');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const directModules = [
-    {
-      id: 'overview',
-      code: '01',
-      label: 'Overview',
-      desc: 'Executive KPIs, Gauges & 90-Day Matrix',
-      badge: `${totalFlows} FLOWS`,
-      icon: LayoutDashboard,
-    },
-    {
-      id: 'threat-intel',
-      code: '02',
-      label: 'Threat Intelligence',
-      desc: 'MITRE ATT&CK & Suricata / nftables Rules',
-      badge: `${knownAttacks} ALERTS`,
-      icon: Crosshair,
-    },
-    {
-      id: 'events',
-      code: '03',
-      label: 'Event Explorer',
-      desc: '4-Way Triage Queue & Forensic Payloads',
-      badge: `${pendingTriage} PENDING`,
-      icon: ListFilter,
-    },
-    {
-      id: 'monitoring',
-      code: '04',
-      label: 'System Monitoring',
-      desc: '10-Bin PSI Feature Drift & P95 Latency',
-      badge: 'PSI DRIFT',
-      icon: Activity,
-    },
-    {
-      id: 'settings',
-      code: '05',
-      label: 'Settings',
-      desc: 'Configure τ_c, τ_H, τ_IF & Fireworks AI',
-      badge: 'τ_c / τ_H / τ_IF',
-      icon: Settings,
-    },
-    {
-      id: 'detection',
-      code: '06',
-      label: 'Detection Center',
-      desc: 'CSV Flow Ingestion & Live Batch Scoring',
-      badge: 'CSV / STREAM',
-      icon: Radar,
-    },
-    {
-      id: 'explainability',
-      code: '07',
-      label: 'SHAP Attribution',
-      desc: 'Local TreeSHAP Waterfalls & AI Briefings',
-      badge: 'TreeSHAP',
-      icon: GitBranch,
-    },
-    {
-      id: 'model-lab',
-      code: '08',
-      label: 'Model Lab',
-      desc: 'Calibrated RF + Isolation Forest Training',
-      badge: `F1 ${macroF1}%`,
-      icon: FlaskConical,
-    },
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'threat-intel', label: 'Threat intelligence', icon: Crosshair },
+    { id: 'events', label: 'Event explorer', icon: ListFilter },
+    { id: 'monitoring', label: 'System monitoring', icon: Activity },
+    { id: 'settings', label: 'Settings', icon: Settings },
+    { id: 'detection', label: 'Detection center', icon: Radar },
+    { id: 'explainability', label: 'SHAP attribution', icon: GitBranch },
+    { id: 'model-lab', label: 'Model lab', icon: FlaskConical },
   ];
 
+  const targetLabel =
+    pendingTargetTab !== 'overview'
+      ? directModules.find((m) => m.id === pendingTargetTab)?.label ||
+        'Operational console'
+      : 'Operational console';
+
   return (
-    <div className="min-h-full w-full flex flex-col items-center justify-between px-3 py-3 sm:px-4 sm:py-5 relative select-none">
-      {/* Top Bar: Clean AegisNet Logo (Left) + Operational Console Button (Right — Shakes Log In Portal in Red) */}
-      <div className="w-full max-w-[860px] flex items-center justify-between gap-2">
-        <div className="flex items-center">
-          <AegisLogo size={32} />
-        </div>
+    <div className="min-h-full w-full bg-[#141415] flex flex-col justify-between px-4 sm:px-8 py-6">
+      {/* Quiet Top Bar: Logo Left + Operational Console Right (No Back button, No online pill) */}
+      <header className="w-full max-w-[1200px] mx-auto flex items-center justify-between gap-4">
+        <AegisLogo size={28} />
 
-        {/* Right-Side Operational Console Button -> Shakes Log In Portal in Red to Notify Authentication Required */}
-        <div className="flex items-center gap-2">
-          <MagneticButton
-            onClick={() =>
-              triggerRedPortalAlert('overview', 'Operational Console')
-            }
-            className="px-2.5 sm:px-3.5 py-1.5 rounded-[6px] bg-[#f0f6fc] hover:bg-[#c9d1d9] text-[#0d1117] font-heading font-semibold text-[11px] sm:text-xs inline-flex items-center gap-1 sm:gap-1.5 transition shadow-[0_0_16px_rgba(121,192,255,0.22)]"
-            title="Authenticate via the SOC Log In Access Portal to enter Operational Console"
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#0d1117] shrink-0" />
-            <span>Operational Console</span>
-            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-          </MagneticButton>
-        </div>
-      </div>
-
-      {/* Center Section: Hero + Fingerprint Biometric Log In Access Portal + Direct Console Module Directory Down Below */}
-      <div className="w-full max-w-[860px] mx-auto flex flex-col items-center text-center my-2 sm:my-3 space-y-3.5 sm:space-y-5">
-        {/* Hero Title & Single-Line Pipeline Subtitle */}
-        <div className="flex flex-col items-center w-full">
-          <h1
-            className="brand-title glitch-title font-bold text-[#f0f6fc]"
-            style={{
-              fontSize: 'clamp(1.5rem, 4.8vw, 2.45rem)',
-              letterSpacing: '2px',
-            }}
-          >
-            AEGISNET.ai
-          </h1>
-
-          {/* Always fits on a single line at all times and pages (scales cleanly to 8.5px on 360px phone screens) */}
-          <div className="w-full overflow-hidden flex justify-center mt-0.5 px-1">
-            <TypewriterText
-              text="Calibrated RF + Isolation Forest Open-Set Triage + TreeSHAP"
-              delay={32}
-              className="single-line-pipeline holographic-text font-mono font-bold uppercase tracking-tight sm:tracking-wider text-[8.3px] sm:text-xs md:text-sm"
-            />
-          </div>
-        </div>
-
-        {/* Log In Access Portal with Fingerprint Flaticon Leading to Operational Console */}
-        <div
-          className={`w-full max-w-[620px] mx-auto rounded-[8px] border bg-[#161b22]/90 p-3.5 sm:p-6 shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-all ${
-            portalShake
-              ? 'portal-red-shake'
-              : portalAlertMsg
-              ? 'border-[#f85149]/80 shadow-[0_0_22px_rgba(248,81,73,0.3)]'
-              : 'border-[#30363d] hover:border-[#79c0ff]/65'
-          }`}
-        >
-          {portalAlertMsg && (
-            <div className="mb-3 px-2.5 py-2 rounded-[5px] bg-[#f85149]/15 border border-[#f85149]/60 flex items-center gap-2 text-left text-[10.5px] sm:text-[11px] font-mono text-[#ff7b72]">
-              <AlertTriangle className="w-4 h-4 text-[#f85149] shrink-0" />
-              <span>{portalAlertMsg}</span>
-            </div>
-          )}
-
-          <div className="flex flex-col sm:flex-row items-center gap-3.5 sm:gap-5 text-left">
-            {/* Interactive Fingerprint Flaticon Biometric Scanner Pad */}
+        <div className="flex items-center gap-3">
+          {currentUser && (
             <button
               type="button"
-              onClick={() => triggerPortalLogin()}
-              className="group flex flex-row sm:flex-col items-center gap-3 sm:gap-2 shrink-0 cursor-pointer focus:outline-none w-full sm:w-auto justify-center bg-[#0d1117]/60 sm:bg-transparent p-2 sm:p-0 rounded-lg border border-white/5 sm:border-none"
-              title="Click Fingerprint Scanner to Authenticate & Enter Operational Console"
+              onClick={onSignOut}
+              className="text-xs text-[#a1a1a6] hover:text-[#ededed] transition-colors inline-flex items-center gap-1.5"
             >
-              <div className="scale-90 sm:scale-100">
-                <FingerprintFlaticon
-                  scanning={bioScanning}
-                  verified={bioVerified}
-                  alertShake={portalShake}
-                />
-              </div>
-              <div className="flex flex-col items-start sm:items-center">
-                <span
-                  className={`text-[10px] font-mono tracking-wider uppercase px-2 py-0.5 rounded border ${
-                    portalShake
-                      ? 'bg-[#f85149]/20 text-[#ff7b72] border-[#f85149]'
-                      : bioVerified
-                      ? 'bg-[#2ea043]/20 text-[#56d364] border-[#2ea043]/40'
-                      : bioScanning
-                      ? 'bg-[#388bfd]/20 text-[#79c0ff] border-[#388bfd]/40'
-                      : 'bg-[#0d1117] text-[#8b949e] border-[#30363d] group-hover:text-[#79c0ff] group-hover:border-[#79c0ff]/50'
-                  }`}
-                >
-                  {bioVerified
-                    ? 'ACCESS GRANTED'
-                    : bioScanning
-                    ? 'SCANNING...'
-                    : 'TAP FINGERPRINT'}
-                </span>
-                <span className="text-[10px] text-[#8b949e] sm:hidden mt-1">
-                  Tap biometric pad for instant entry
-                </span>
-              </div>
+              <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Sign out</span>
             </button>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              handleGatedModuleClick('overview', 'Operational console')
+            }
+            className="btn-primary h-9 px-4 text-xs sm:text-sm inline-flex items-center gap-1.5"
+          >
+            <span>Operational console</span>
+            <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+          </button>
+        </div>
+      </header>
 
-            {/* Right Column: SOC Log In Access Portal Form Leading to Operational Console */}
-            <form
-              onSubmit={triggerPortalLogin}
-              className="flex-1 w-full space-y-3"
-            >
-              <div className="flex items-center justify-between border-b border-[#30363d] pb-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Lock
-                      className={`w-3.5 h-3.5 ${
-                        portalAlertMsg ? 'text-[#f85149]' : 'text-[#79c0ff]'
-                      }`}
-                    />
-                    <h2 className="text-base font-heading font-bold text-[#f0f6fc] m-0">
-                      SOC Log In Access Portal
-                    </h2>
-                  </div>
-                  <p className="text-[11px] text-[#8b949e] m-0">
-                    Biometric or operator authentication into the Operational Console
-                  </p>
-                </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#2ea043]/15 text-[#56d364] border border-[#2ea043]/40">
-                  {totalFlows} FLOWS
+      {/* Main Asymmetric Split Layout (Product Context Left, Auth Portal Right) */}
+      <main className="w-full max-w-[1200px] mx-auto my-8 sm:my-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center animate-enter">
+        {/* Left Column (6 cols): Product Identity, Telemetry Summary & Compact Module Directory */}
+        <div className="lg:col-span-6 space-y-8 text-left">
+          <div className="space-y-4">
+            <h1 className="text-3xl sm:text-5xl font-medium tracking-[-0.025em] leading-[1.08] text-[#ededed]">
+              Open-set network intrusion detection and forensics
+            </h1>
+
+            {/* Single-line pipeline descriptor */}
+            <div className="w-full overflow-hidden">
+              <p className="single-line-pipeline font-mono text-[10px] sm:text-xs text-[#a1a1a6]">
+                Calibrated RF + Isolation Forest Open-Set Triage + TreeSHAP
+              </p>
+            </div>
+
+            <p className="text-sm sm:text-[15px] text-[#a1a1a6] leading-relaxed max-w-lg">
+              Separate verified attack signatures from unseen zero-day anomalies
+              using Platt-calibrated probabilities, Shannon entropy, and local
+              additive decision-path attribution.
+            </p>
+          </div>
+
+          {/* Quiet Tabular Telemetry Row */}
+          <div className="grid grid-cols-3 gap-4 border-y border-[rgba(237,237,237,0.08)] py-4">
+            <div>
+              <div className="text-xs text-[#85858b]">Flows scored</div>
+              <div className="text-xl sm:text-2xl font-medium font-mono text-[#ededed] mt-1 tabular-nums">
+                {totalFlows.toLocaleString()}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-[#85858b]">Flagged alerts</div>
+              <div className="text-xl sm:text-2xl font-medium font-mono text-[#ededed] mt-1 tabular-nums">
+                {(knownAttacks + openSetAnomalies).toLocaleString()}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-[#85858b]">Closed-set F1</div>
+              <div className="text-xl sm:text-2xl font-medium font-mono text-[#ededed] mt-1 tabular-nums">
+                {macroF1}%
+              </div>
+            </div>
+          </div>
+
+          {/* Compact Direct Console Module Directory (No numbers on Home Page) */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-[#85858b]">
+                Direct console modules
+              </span>
+              {!currentUser && (
+                <span className="text-xs text-[#85858b]">
+                  Sign in required
                 </span>
-              </div>
+              )}
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-[10px] font-mono text-[#8b949e] mb-1">
-                    operator id
-                  </label>
-                  <div className="relative">
-                    <UserCheck className="w-3.5 h-3.5 text-[#79c0ff] absolute left-2.5 top-2.5" />
-                    <input
-                      ref={operatorInputRef}
-                      type="text"
-                      value={operatorId}
-                      onChange={(e) => setOperatorId(e.target.value.toLowerCase())}
-                      className="w-full pl-8 pr-2.5 py-1.5 rounded-[5px] bg-[#0d1117] border border-[#30363d] focus:border-[#79c0ff] text-xs font-mono text-[#f0f6fc] lowercase outline-none"
-                      placeholder="aegisnet.ai-admin"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-mono text-[#8b949e] mb-1">
-                    access key
-                  </label>
-                  <div className="relative">
-                    <KeyRound className="w-3.5 h-3.5 text-[#d2a8ff] absolute left-2.5 top-2.5" />
-                    <input
-                      type="password"
-                      value={accessPin}
-                      onChange={(e) => setAccessPin(e.target.value.toLowerCase())}
-                      className="w-full pl-8 pr-2.5 py-1.5 rounded-[5px] bg-[#0d1117] border border-[#30363d] focus:border-[#79c0ff] text-xs font-mono text-[#f0f6fc] lowercase outline-none"
-                      placeholder="admin"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex items-center gap-2 text-[10px] font-mono text-[#8b949e]">
-                  <span className="text-[#ff7b72]">{knownAttacks} Attacks</span>
-                  <span>•</span>
-                  <span className="text-amber-300">
-                    {openSetAnomalies} Anomalies
-                  </span>
-                </div>
-
-                <MagneticButton
-                  type="submit"
-                  className="w-full sm:w-auto px-4 py-2 rounded-[6px] bg-[#f0f6fc] hover:bg-[#c9d1d9] text-[#0d1117] text-xs font-heading font-semibold inline-flex items-center justify-center gap-2 transition shadow-[0_0_18px_rgba(121,192,255,0.2)]"
-                >
-                  {bioVerified ? (
-                    <>
-                      <CheckCircle2 className="w-4 h-4 text-[#2ea043]" />
-                      <span>Verified — Entering Console...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>
-                        Authorize & Enter{' '}
-                        {pendingTargetTab !== 'overview'
-                          ? directModules.find((m) => m.id === pendingTargetTab)
-                              ?.label || 'Operational Console'
-                          : 'Operational Console'}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {directModules.map((mod) => {
+                const Icon = mod.icon;
+                const isSelectedTarget =
+                  !currentUser && portalAlertMsg && pendingTargetTab === mod.id;
+                return (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    onClick={() => handleGatedModuleClick(mod.id, mod.label)}
+                    className={`h-9 px-2.5 rounded-lg bg-[#19191b] hover:bg-[#232325] border text-left flex items-center justify-between gap-2 transition-colors duration-150 ${
+                      isSelectedTarget
+                        ? 'border-[#e5484d]'
+                        : 'border-[rgba(237,237,237,0.08)] hover:border-[rgba(237,237,237,0.16)]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Icon
+                        className="w-3.5 h-3.5 text-[#85858b] shrink-0"
+                        strokeWidth={1.5}
+                      />
+                      <span className="text-xs text-[#ededed] truncate">
+                        {mod.label}
                       </span>
-                      <ChevronRight className="w-4 h-4" />
-                    </>
-                  )}
-                </MagneticButton>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        {/* Compact Direct Console Module Directory Down Below (Clicking Any Module Shakes Log In Portal in Red to Notify) */}
-        <div className="w-full max-w-[620px] pt-1">
-          <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5 px-0.5">
-            <span className="text-[9px] font-mono text-[#8b949e] uppercase tracking-widest">
-              DIRECT CONSOLE MODULE DIRECTORY
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full">
-            {directModules.map((mod) => {
-              const Icon = mod.icon;
-              const isSelectedTarget =
-                portalAlertMsg && pendingTargetTab === mod.id;
-              return (
-                <button
-                  key={mod.id}
-                  type="button"
-                  onClick={() => triggerRedPortalAlert(mod.id, mod.label)}
-                  title={`${mod.label} — Authenticate via Log In Portal above to open`}
-                  className={`group px-2.5 py-1.5 rounded-[5px] bg-[#161b22]/80 hover:bg-[#21262d] border text-left flex items-center justify-between gap-1.5 transition ${
-                    isSelectedTarget
-                      ? 'border-[#f85149] bg-[#f85149]/10'
-                      : 'border-[#30363d] hover:border-[#f85149]/70'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <Icon className="w-3 h-3 text-[#79c0ff] shrink-0 group-hover:scale-110 transition-transform" />
-                    <span className="text-[11px] font-heading font-medium text-[#c9d1d9] group-hover:text-white truncate">
-                      {mod.label}
                     </span>
-                  </div>
-                  <Lock className="w-2.5 h-2.5 text-[#8b949e] group-hover:text-[#f85149] shrink-0 opacity-70 group-hover:opacity-100 transition" />
-                </button>
-              );
-            })}
+                    {!currentUser && (
+                      <Lock
+                        className="w-3 h-3 text-[#85858b] shrink-0"
+                        strokeWidth={1.5}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* GradeGuide Animated Handwriting Footer */}
-      <footer className="text-center py-2 w-full">
-        <div className="animated-handwriting">
-          Developed by David Olukayode
+        {/* Right Column (6 cols): Operator Log In & Sign Up Portal */}
+        <div className="lg:col-span-6 flex justify-center lg:justify-end">
+          <div
+            className={`w-full max-w-[460px] aegis-panel p-6 sm:p-8 space-y-6 transition-colors duration-150 ${
+              portalShake
+                ? 'portal-red-shake'
+                : portalAlertMsg
+                ? 'border-[#e5484d]'
+                : ''
+            }`}
+          >
+            {/* Active Session Banner OR Log In / Sign Up Switcher */}
+            {currentUser ? (
+              <div className="space-y-6">
+                <div className="flex items-start justify-between gap-4 border-b border-[rgba(237,237,237,0.08)] pb-5">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 text-xs text-[#4cc38a]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" />
+                      <span>Active operator session</span>
+                    </div>
+                    <h2 className="text-xl font-medium text-[#ededed]">
+                      {currentUser.full_name || currentUser.operator_id}
+                    </h2>
+                    <p className="text-xs font-mono text-[#85858b]">
+                      {currentUser.operator_id}
+                      {currentUser.email ? ` · ${currentUser.email}` : ''}
+                    </p>
+                  </div>
+                  <ShieldCheck
+                    className="w-6 h-6 text-[#4cc38a] shrink-0"
+                    strokeWidth={1.5}
+                  />
+                </div>
+
+                <div className="space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(pendingTargetTab || 'overview')}
+                    className="btn-primary w-full h-11 px-4 text-sm inline-flex items-center justify-center gap-2"
+                  >
+                    <span>Continue to {targetLabel}</span>
+                    <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onSignOut}
+                    className="btn-secondary w-full h-10 px-4 text-xs inline-flex items-center justify-center gap-2 text-[#a1a1a6] hover:text-[#ededed]"
+                  >
+                    <LogOut className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Sign out and switch account</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Portal Header + Segmented Mode Switcher */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-lg font-medium text-[#ededed]">
+                        {authMode === 'login'
+                          ? 'Operator access'
+                          : 'Create operator account'}
+                      </h2>
+                      <p className="text-xs text-[#85858b] mt-0.5">
+                        {authMode === 'login'
+                          ? 'Sign in with your operator ID or biometric tap'
+                          : 'Register a new analyst account in SQLite'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Nested radius: 16px panel -> 8px inner switcher -> 6px active pill */}
+                  <div className="grid grid-cols-2 p-1 rounded-lg bg-[#141415] border border-[rgba(237,237,237,0.08)]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('login');
+                        setPortalAlertMsg(null);
+                      }}
+                      className={`h-8 rounded-[6px] text-xs font-medium transition-colors duration-150 ${
+                        authMode === 'login'
+                          ? 'bg-[#232325] text-[#ededed] border border-[rgba(237,237,237,0.1)]'
+                          : 'text-[#85858b] hover:text-[#ededed]'
+                      }`}
+                    >
+                      Log in
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('signup');
+                        setPortalAlertMsg(null);
+                      }}
+                      className={`h-8 rounded-[6px] text-xs font-medium transition-colors duration-150 ${
+                        authMode === 'signup'
+                          ? 'bg-[#232325] text-[#ededed] border border-[rgba(237,237,237,0.1)]'
+                          : 'text-[#85858b] hover:text-[#ededed]'
+                      }`}
+                    >
+                      Sign up
+                    </button>
+                  </div>
+                </div>
+
+                {/* Error / Gated Access Notice */}
+                {portalAlertMsg && (
+                  <div className="px-3 py-2.5 rounded-lg bg-[#e5484d]/10 border border-[#e5484d]/35 flex items-center gap-2.5 text-xs text-[#ededed]">
+                    <AlertTriangle
+                      className="w-4 h-4 text-[#e5484d] shrink-0"
+                      strokeWidth={1.5}
+                    />
+                    <span>{portalAlertMsg}</span>
+                  </div>
+                )}
+
+                {authMode === 'login' ? (
+                  <form onSubmit={handleLogin} className="space-y-4">
+                    {/* Biometric Fingerprint Quick-Auth Row */}
+                    <button
+                      type="button"
+                      onClick={() => handleLogin()}
+                      className="group w-full p-3 rounded-xl bg-[#141415] hover:bg-[#232325]/60 border border-[rgba(237,237,237,0.08)] flex items-center gap-3.5 text-left transition-colors duration-150"
+                    >
+                      <FingerprintGlyph
+                        scanning={submitting}
+                        verified={verified}
+                        alertShake={portalShake}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-medium text-[#ededed]">
+                          {verified
+                            ? 'Identity verified'
+                            : submitting
+                            ? 'Verifying credentials'
+                            : 'Biometric quick verify'}
+                        </div>
+                        <div className="text-xs text-[#85858b] mt-0.5">
+                          Tap fingerprint to authenticate current operator ID
+                        </div>
+                      </div>
+                      <ChevronRight
+                        className="w-4 h-4 text-[#85858b] shrink-0"
+                        strokeWidth={1.5}
+                      />
+                    </button>
+
+                    <div className="space-y-3">
+                      <div className="space-y-1.5">
+                        <label className="block text-xs text-[#a1a1a6]">
+                          Operator ID
+                        </label>
+                        <input
+                          ref={operatorInputRef}
+                          type="text"
+                          value={operatorId}
+                          onChange={(e) =>
+                            setOperatorId(e.target.value.toLowerCase())
+                          }
+                          className="aegis-input w-full h-10 px-3 text-sm font-mono lowercase"
+                          placeholder="aegisnet.ai-admin"
+                          autoComplete="username"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="block text-xs text-[#a1a1a6]">
+                          Access key
+                        </label>
+                        <input
+                          type="password"
+                          value={accessKey}
+                          onChange={(e) =>
+                            setAccessKey(e.target.value.toLowerCase())
+                          }
+                          className="aegis-input w-full h-10 px-3 text-sm font-mono lowercase"
+                          placeholder="admin"
+                          autoComplete="current-password"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="btn-primary w-full h-11 px-4 text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      {verified ? (
+                        <>
+                          <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
+                          <span>Entering console</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Authorize and enter {targetLabel}</span>
+                          <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+                        </>
+                      )}
+                    </button>
+
+                    <p className="text-xs text-[#85858b] text-center">
+                      New to AegisNet?{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode('signup');
+                          setPortalAlertMsg(null);
+                        }}
+                        className="text-[#ededed] hover:underline"
+                      >
+                        Create an operator account
+                      </button>
+                    </p>
+                  </form>
+                ) : (
+                  <form onSubmit={handleSignup} className="space-y-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="block text-xs text-[#a1a1a6]">
+                          Full name
+                        </label>
+                        <input
+                          type="text"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          className="aegis-input w-full h-10 px-3 text-sm"
+                          placeholder="David Olukayode"
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="block text-xs text-[#a1a1a6]">
+                          Operator ID
+                        </label>
+                        <input
+                          ref={operatorInputRef}
+                          type="text"
+                          value={newOperatorId}
+                          onChange={(e) =>
+                            setNewOperatorId(
+                              e.target.value.toLowerCase().replace(/\s+/g, '-')
+                            )
+                          }
+                          className="aegis-input w-full h-10 px-3 text-sm font-mono lowercase"
+                          placeholder="analyst-01"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="block text-xs text-[#a1a1a6]">
+                          Email address
+                        </label>
+                        <input
+                          type="email"
+                          value={newEmail}
+                          onChange={(e) => setNewEmail(e.target.value)}
+                          className="aegis-input w-full h-10 px-3 text-sm"
+                          placeholder="analyst@org.edu"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="block text-xs text-[#a1a1a6]">
+                          Role
+                        </label>
+                        <select
+                          value={newRole}
+                          onChange={(e) =>
+                            setNewRole(e.target.value as OperatorRole)
+                          }
+                          className="aegis-input w-full h-10 px-3 text-sm"
+                        >
+                          <option value="SOC_ANALYST">SOC Analyst</option>
+                          <option value="THREAT_HUNTER">Threat Hunter</option>
+                          <option value="SECURITY_ENGINEER">
+                            Security Engineer
+                          </option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="block text-xs text-[#a1a1a6]">
+                          Access key
+                        </label>
+                        <input
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className="aegis-input w-full h-10 px-3 text-sm font-mono"
+                          placeholder="Min 4 characters"
+                          autoComplete="new-password"
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="block text-xs text-[#a1a1a6]">
+                          Confirm key
+                        </label>
+                        <input
+                          type="password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          className="aegis-input w-full h-10 px-3 text-sm font-mono"
+                          placeholder="Repeat key"
+                          autoComplete="new-password"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="btn-primary w-full h-11 px-4 text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50 mt-1"
+                    >
+                      {verified ? (
+                        <>
+                          <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
+                          <span>Account created — entering console</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>
+                            {submitting
+                              ? 'Creating account...'
+                              : 'Create account and enter console'}
+                          </span>
+                          <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+                        </>
+                      )}
+                    </button>
+
+                    <p className="text-xs text-[#85858b] text-center">
+                      Already registered?{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode('login');
+                          setPortalAlertMsg(null);
+                        }}
+                        className="text-[#ededed] hover:underline"
+                      >
+                        Log in
+                      </button>
+                    </p>
+                  </form>
+                )}
+              </>
+            )}
+          </div>
         </div>
+      </main>
+
+      {/* Quiet Footer */}
+      <footer className="w-full max-w-[1200px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-[#85858b]">
+        <span>Developed by David Olukayode</span>
+        <span className="font-mono">CIC-IDS2017 · 24 flow features · TreeSHAP</span>
       </footer>
     </div>
   );

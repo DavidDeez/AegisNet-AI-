@@ -4,6 +4,8 @@ import type {
   ModelRunRecord,
   MonitoringResponse,
   NetworkEventRecord,
+  OperatorRole,
+  OperatorUser,
   OverviewResponse,
   ReviewStatus,
   ThreatIntelResponse,
@@ -236,4 +238,24 @@ export const aegisApi = {
       method: 'PUT',
       body: JSON.stringify(updates),
     }),
+
+  authLogin: (operatorId: string, password: string) =>
+    request<{ status: string; user: OperatorUser }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ operator_id: operatorId, password }),
+    }),
+
+  authRegister: (payload: {
+    operator_id: string;
+    password: string;
+    full_name: string;
+    email: string;
+    role: OperatorRole;
+  }) =>
+    request<{ status: string; user: OperatorUser }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getAuthStats: () => request<{ total_operators: number }>('/auth/stats'),
 };
